@@ -162,6 +162,16 @@ function confirmBox(msg){ return new Promise(res=>{ const d=document.createEleme
 function timeLeft(dl){ if(!dl) return {t:"No deadline",c:""}; const ms=new Date(dl)-new Date(), h=Math.round(ms/36e5); if(ms<0) return {t:`Overdue ${Math.abs(h)}h`,c:"hot"}; if(h<24) return {t:`${h}h left`,c:"hot"}; if(h<72) return {t:`${Math.floor(h/24)}d ${h%24}h left`,c:"warn"}; return {t:`${Math.round(h/24)} days left`,c:""}; }
 function fmtDate(dl){ if(!dl) return "—"; const d=new Date(dl); return isNaN(d)?esc(dl):d.toLocaleString([], {dateStyle:"medium", timeStyle:"short"}); }
 function newId(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+function wordLimit(o){
+  const base = Number(OUT.analyse?.data?.wordCount) || Number(o.words) || 2000;
+  const notes = `${o.notesForAgents||""}\n${o.clarifications||""}`;
+  const m = [...notes.matchAll(/(?:under|below|max(?:imum)?|no more than|at most|limit(?: of)?|keep (?:it|the words?)?\s*(?:under|below|to)?)\s*(\d[\d,]{2,5})\s*words?/gi)].map(x=>Number(x[1].replace(/,/g,""))).filter(n=>n>=300);
+  return m.length ? Math.min(base, ...m) : base;
+}
+function findPlaceholders(md){
+  const body = String(md).split(/\n#{1,2}\s*(?:references|reference list|bibliography)\s*\n/i)[0];
+  return [...new Set((body.match(/\[(?![SA]?\d)[^\]\n]{1,60}\]|\b(?:XX+|TBC|TBD)\b/g)||[]).filter(x=>!/^\[\d|et al|n\.d|online|accessed|sic\]/i.test(x)))];
+}
 function targetSources(w){ return Math.max(8, Math.min(40, Math.round((Number(w)||2000)/150))); }
 
 function extractJson(text){
@@ -201,7 +211,9 @@ const STYLE = `House style:
 - Write as a strong student at the stated level would: clear, precise, analytical; argue, evaluate and synthesise rather than describe.
 - Use the stated English variety (default UK English).
 - Vary sentence length; no filler ("In today's world", "It is important to note", "delve", "tapestry", "plays a crucial role", "in conclusion, it is clear that").
-- Never invent facts, statistics, quotations, page numbers or references. Cite only sources from the provided source list.`;
+- Never invent facts, statistics, quotations, page numbers or references. Cite only sources from the provided source list.
+- This is the finished submission text, not a template. NEVER write placeholders or bracketed gaps such as [Topic], [Sector], [Student name], [insert ...], [p.], XX or "TBC". If a detail is missing, make a sensible, specific, realistic choice that fits the brief and write it as fact.
+- No title page, table of contents, student details or word-count lines: the Word export adds the cover page.`;
 
 function orderCtx(o){
   return `<order>
@@ -257,7 +269,9 @@ Return ONLY a JSON object with these keys:
  "searchKeywords": [string],
  "commonPitfalls": [string],           // what would lose marks
  "ambiguities": [string],              // minor unclear points, with the assumption you made
- "questionsForWriter": [{"question": string, "why": string, "suggestedAnswer": string}],  // ONLY questions whose answer would materially change the work and cannot be worked out from the brief or documents (max 5; usually 0-3; [] if none). Skip anything already answered in <clarifications>.
+ "topicFixed": boolean,               // if <clarifications> says "you choose" (or similar), pick ONE specific, researchable topic that fits the module, state it in "title" and "centralQuestion", and set true
+ // otherwise:               // false if the brief lets the student choose the topic/case/organisation and no specific one is given in the order, instructions or clarifications
+ "questionsForWriter": [{"question": string, "why": string, "suggestedAnswer": string}],  // questions whose answer would materially change the work and cannot be worked out from the brief or documents (max 5; [] if none). If topicFixed is false, the FIRST question MUST ask for the specific topic and suggest 2-3 concrete, researchable options. Put real questions here, not in "ambiguities". Skip anything already answered in <clarifications>.
  "checklist": [string]}                // concrete pass/fail items to verify before delivery`;
   const {value} = await askJson(prompt);
   return {text: JSON.stringify(value,null,2), data: value};
@@ -313,7 +327,7 @@ Find about ${per} strong sources. Return ONLY a JSON object:
 // ---------- Step 4: draft ----------
 async function runDraft(o){
   const b = OUT.analyse.data || {};
-  const total = b.wordCount || Number(o.words) || 2000;
+  const total = Math.round(wordLimit(o)*0.95);
   const ref = b.referencingStyle || o.referencing || "Harvard";
   logLine("Outline architect planning the structure…");
   const {value:outline} = await askJson(`You are the Outline Architect on an academic writing team. Design a structure that answers the central question directly, maps onto every marking criterion and earns distinction-level marks.
@@ -329,7 +343,7 @@ ${sourceList()}
 ${OUT.research.text}
 </research_notes>
 ${extraNote()}
-Section word targets must add up to ${total} words (references excluded). Return ONLY JSON:
+Plan ONLY main-text sections (no title page, contents page, student details, abstract unless required, or reference list). Use at most ${Math.max(4, Math.round(total/250))} sections; sub-points go inside a section. Section word targets must add up to ${total} words (references excluded): this is a hard limit. Never use placeholders: every heading names the real topic. Return ONLY JSON:
 {"title": string, "thesis": string, "sections": [{"heading": string, "wordTarget": number, "purpose": string, "keyPoints": [string], "sourceIds": [string], "criteria": [string]}]}`);
   logLine(`Outline ready: ${outline.sections.length} sections. Section writers starting…`);
   const secs = await pool(outline.sections, 3, async (s, i) => {
@@ -353,7 +367,7 @@ ${OUT.research.text}
 </research_notes>
 ${extraNote()}
 Write ONLY section ${i+1}: "${s.heading}".
-- About ${s.wordTarget} words (within 10%).
+- About ${s.wordTarget} words: do not exceed it by more than 5%.
 - Cover in order: ${(s.keyPoints||[]).join(" | ")}
 - Cite mainly ${(s.sourceIds||[]).join(", ")||"the relevant sources"} using ${ref} in-text citations with the real author names and years from the source list (never the [S#] codes).
 - Begin with "## ${s.heading}". No reference list. Output only the section text.`);
@@ -427,7 +441,7 @@ ${sourceList()}
 <whole_draft_for_context>
 ${doc}
 </whole_draft_for_context>
-Rewrite ONLY this section, applying every gap that concerns it (and any general gap that fits here). Deepen critical analysis and evaluation, strengthen evidence and links to the question, and keep its length within 10% of the current length unless a gap says otherwise. Keep correct ${ref} citations, citing only the source list.
+Rewrite ONLY this section, applying every gap that concerns it (and any general gap that fits here). Deepen critical analysis and evaluation, strengthen evidence and links to the question, and do NOT make it longer: the whole piece must stay within ${wordLimit(o)} words, so cut description to make room for analysis. Remove any placeholder or bracketed gap by writing the specific content. Keep correct ${ref} citations, citing only the source list.
 <section>
 ${sec}
 </section>
@@ -497,7 +511,46 @@ Return ONLY JSON:
     else failed.push(e);
   }
   logLine(`Applied ${applied} of ${(fix.edits||[]).length} corrections${failed.length?`; ${failed.length} could not be matched (listed below)`:""}.`);
-  return {text, data:{references:checked, edits:fix.edits||[], failed, checklist:fix.checklist||[], summary:fix.summary||"", words:words(text)}};
+  text = await enforceLimits(o, text, ref);
+  return {text, data:{references:checked, edits:fix.edits||[], failed, checklist:fix.checklist||[], summary:fix.summary||"", words:words(text), placeholders:findPlaceholders(text), limit:wordLimit(o)}};
+}
+
+// Hard checks done in code: word limit and no placeholders. Tightens sections that need it.
+async function enforceLimits(o, text, ref){
+  const limit = wordLimit(o);
+  for(let pass=0; pass<2; pass++){
+    const over = words(text) - limit, ph = findPlaceholders(text);
+    if(over <= limit*0.02 && !ph.length) break;
+    logLine(over>0 ? `Document is ${words(text)} words, limit ${limit}. Tightening it…` : `Removing ${ph.length} placeholder(s)…`);
+    const {title, sections, refs} = splitSections(text);
+    const total = words(sections.join("\n\n"));
+    const goal = Math.round(limit*0.97);
+    const out = await pool(sections, 3, async sec => {
+      const w = words(sec), target = over>0 ? Math.max(60, Math.round(w*goal/total)) : w;
+      const bad = findPlaceholders(sec);
+      if(w <= target*1.03 && !bad.length) return sec;
+      const r = await ask(`Edit this section of an academic text. ${w>target*1.03?`Cut it from ${w} to about ${target} words (never more). Keep the strongest analysis, evidence and every citation that still supports a sentence; remove repetition, description and filler first.`:"Keep its length."} ${bad.length?`Replace every placeholder (${bad.join(", ")}) with specific, realistic content consistent with the rest of the document; never leave brackets or gaps.`:""}
+
+${STYLE}
+${orderCtx(o)}
+<section>
+${sec}
+</section>
+Output ONLY the edited section, starting with its "## " heading.`);
+      return r.text.trim();
+    });
+    const body = out.join("\n\n");
+    const cited = await ask(`Here is a ${ref} reference list and a text. Output ONLY the entries from the list that are cited in the text, unchanged, one per paragraph, in the correct order. Do not add entries.
+<list>
+${refs.replace(/^#+.*\n/,"")}
+</list>
+<text>
+${body}
+</text>`);
+    text = `${title}\n\n${body}\n\n## References\n\n${cited.text.trim()}`;
+    logLine(`Now ${words(text)} words.`);
+  }
+  return text;
 }
 
 const RUN = {analyse:runAnalyse, research:runResearch, draft:runDraft, distinction:runDistinction, verify:runVerify};
@@ -723,7 +776,7 @@ async function chatAction(act){
     push({role:"you", text:"Use your suggested answers."});
     o.clarifications = (o.clarifications?o.clarifications+"\n":"") + qs.map(q=>`- ${q.question} → ${q.suggestedAnswer}`).join("\n");
     o.clarifiedAt = new Date().toISOString(); await saveOrder(o);
-    say("Going with those. Starting the research now.");
+    say("Going with those. Carrying on now.");
     return startFrom(o.pending.resume);
   }
   if(act.startsWith("view:")){ sel = act.slice(5); editing=false; updateBar(); drawPanel(); document.getElementById("panel").scrollIntoView({behavior:"smooth", block:"start"}); return; }
@@ -745,7 +798,7 @@ async function onUserMessage(text){
     const qs = o.pending.qs||[];
     o.clarifications = (o.clarifications?o.clarifications+"\n":"") + `Questions asked:\n${qs.map((q,i)=>`${i+1}. ${q.question} (suggested: ${q.suggestedAnswer})`).join("\n")}\nWriter's answer: ${text}`;
     o.clarifiedAt = new Date().toISOString(); await saveOrder(o);
-    say("Thanks, that's clear. Starting the research now. For anything you didn't answer I'll use my suggestion.");
+    say("Thanks, that's clear. Carrying on now. For anything you didn't answer I'll use my suggestion.");
     return startFrom(o.pending.resume);
   }
   thinking = true; renderChat(); updateWorking();
@@ -822,7 +875,7 @@ function stepSummary(k){
   if(k==="research"){ const s=d.sources||[]; return `Research done: ${s.length} credible sources (target ${d.target}), ${s.filter(x=>x.linkSeen).length} links confirmed in search results.${s.length<d.target*0.6?" That's fewer than I'd like. Tell me if you want me to search more widely.":""} Writing the draft next.`; }
   if(k==="draft") return `First draft done: ${d.words} words in ${d.outline?.sections?.length||"?"} sections (target ${OUT.analyse?.data?.wordCount||CUR.words||"?"}). Now checking it against distinction criteria.`;
   if(k==="distinction"){ const r=d.report||{}; return `The draft scored ${r.currentScore} (${r.predictedBand}). I fixed ${(r.gaps||[]).length} gaps to push it towards a distinction. Now ${d.words} words. Verifying every reference next.`; }
-  if(k==="verify"){ const refs=d.references||[], c=st=>refs.filter(r=>r.status===st).length; return `Final check done. References: ${c("verified")} verified, ${c("details wrong")} corrected, ${c("not found")} not found and removed. ${(d.edits||[]).length-(d.failed||[]).length} small corrections made.${(d.failed||[]).length?` ${d.failed.length} correction(s) couldn't be placed automatically; they're listed in Final verification.`:""}${(d.checklist||[]).filter(x=>!x.met).length?`\n\nStill not met: ${(d.checklist||[]).filter(x=>!x.met).map(x=>x.item).join("; ")}`:""}`; }
+  if(k==="verify"){ const refs=d.references||[], c=st=>refs.filter(r=>r.status===st).length; return `Final check done: ${d.words} words (limit ${d.limit||"?"}).${(d.placeholders||[]).length?` Warning: ${d.placeholders.length} gap(s) still need your input: ${d.placeholders.slice(0,6).join(", ")}.`:" No placeholders."} References: ${c("verified")} verified, ${c("details wrong")} corrected, ${c("not found")} not found and removed. ${(d.edits||[]).length-(d.failed||[]).length} small corrections made.${(d.failed||[]).length?` ${d.failed.length} correction(s) couldn't be placed automatically; they're listed in Final verification.`:""}${(d.checklist||[]).filter(x=>!x.met).length?`\n\nStill not met: ${(d.checklist||[]).filter(x=>!x.met).map(x=>x.item).join("; ")}`:""}`; }
   return "";
 }
 
@@ -836,10 +889,13 @@ async function pipeline(from, extras={}){
       const ok = await runStep(k, extras[k]||"");
       if(!ok){ if(!PIPE_STOP) say(`The ${STEPS.find(s=>s.key===k).name} step hit a problem: ${OUT[k]?.error||"unknown error"}. Tap Continue to try again.`, {buttons:[{label:"Continue", act:"continue"}]}); else say("Stopped. Tap Continue when you want me to carry on.", {buttons:[{label:"Continue", act:"continue"}]}); return; }
       (o.steps ||= {})[k] = "approved"; await saveOrder(o);
-      const qs = k==="analyse" ? (OUT.analyse.data?.questionsForWriter||[]).filter(q=>q?.question) : [];
-      if(qs.length && !o.clarifiedAt){
+      const ad = OUT.analyse.data||{};
+      const qs = k==="analyse" ? (ad.questionsForWriter||[]).filter(q=>q?.question) : [];
+      if(k==="analyse" && ad.topicFixed===false && !qs.some(q=>/topic|title|organi[sz]ation|case|focus/i.test(q.question)))
+        qs.unshift({question:"The brief lets the student choose the topic, and none is given. What exact topic (and organisation, sector or country, if any) should this be on?", why:"Without a topic the agents can only write a generic template.", suggestedAnswer:"Give the topic in one line, or reply \"you choose\" and I'll pick a focused, researchable topic that fits the module."});
+      if(qs.length && (!o.clarifiedAt || (ad.topicFixed===false && !/topic|you choose|your choice|pick/i.test(o.clarifications||"")))){
         say(stepSummary(k), {buttons:[{label:"View requirements", act:"view:analyse"}]});
-        o.pending = {type:"questions", resume:"research", qs}; await saveOrder(o);
+        o.pending = {type:"questions", resume: ad.topicFixed===false ? "analyse" : "research", qs}; await saveOrder(o);
         say(`Before I start the research, I need to check ${qs.length===1?"one thing":qs.length+" things"}:\n\n${qs.map((q,i)=>`${i+1}. ${q.question}\n   Why it matters: ${q.why}\n   My suggestion: ${q.suggestedAnswer}`).join("\n\n")}\n\nReply in one message (for example "1. yes 2. APA"), or tap the button to use my suggestions.`, {buttons:[{label:"Use your suggestions", act:"defaults"}]});
         return;
       }
