@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Assignment Studio</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a href="#/" class="brand"><span class="logo">A</span> Assignment Studio</a>
+    <span id="demoBadge" class="badge warn hidden" title="No ANTHROPIC_API_KEY set. Agents return sample output.">Demo mode</span>
+    <nav>
+      <a href="#/" class="navlink">Orders</a>
+      <a href="#/new" class="btn primary">+ New order</a>
+    </nav>
+  </header>
+  <main id="app"></main>
+  <div id="toast" class="toast hidden"></div>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

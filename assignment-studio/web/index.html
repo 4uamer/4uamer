@@ -1,0 +1,1130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assignment Studio</title>
+<meta name="claude:search" content="An order log and step-by-step workspace where Claude agents analyse an assignment brief, research credible sources on the web, write a draft, review it against distinction-level criteria, verify every reference, and export a Word document. Orders are listed with deadlines, prices and progress. Similar to a project tracker combined with a writing pipeline.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1513);--ink:light-dark(#10201c,#e7efe9);--mute:light-dark(#5b6b66,#9fb0aa);--line:light-dark(#dfe6e2,#25332f);--card:light-dark(#f5f8f6,#152019);--deep:#00463c;--lime:#e6f5c8;--coral:#ff6f59;--ok:light-dark(#1d7a46,#6fd39a);--warn:light-dark(#b45309,#f6b26b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;line-height:1.1;margin:0 0 .4em}
+h1{font-size:clamp(28px,4vw,44px)}h2{font-size:24px}h3{font-size:18px}
+a{color:inherit}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);min-height:44px}
+textarea{min-height:120px;resize:vertical}
+:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+label{display:grid;gap:4px;font-size:14px;font-weight:600}
+label small{font-weight:400;color:var(--mute)}
+button{cursor:pointer;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);font-weight:600}
+button.go{background:var(--deep);border-color:var(--deep);color:#fff}
+button.lime{background:var(--lime);border-color:var(--lime);color:#00463c}
+button.warn{color:var(--coral)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.top{background:var(--deep);color:#fff}
+.bar{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:14px max(5vw,16px)}
+.brand{font:700 20px "Inter Tight",sans-serif;text-decoration:none;color:#fff}
+.bar nav{margin-left:auto;display:flex;gap:10px;flex-wrap:wrap}
+.bar nav a{color:#fff;text-decoration:none;padding:10px 14px;border-radius:8px}
+.bar nav a.cta{background:var(--lime);color:#00463c;font-weight:600}
+.band{padding-block:clamp(24px,4vw,48px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.hero{background:var(--deep);color:#fff;padding-top:8px}
+.hero p{color:var(--lime);max-width:70ch;margin:0}
+.wrap{max-width:1240px;margin:0 auto}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0;margin-top:28px;border-top:1px solid #ffffff40}
+.figs div{padding:14px 0}
+.figs b{display:block;font:700 34px "Inter Tight",sans-serif;color:#fff}
+.figs span{color:var(--lime);font-size:14px}
+.figs .hot b{color:var(--coral)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600}
+tr.row{cursor:pointer}tr.row:hover td{background:var(--card)}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:13px;font-weight:600;background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.hero select{color:var(--ink)}
+.pill.hot{background:var(--coral);border-color:var(--coral);color:#fff}
+.pill.ok{color:var(--ok)}
+.pill.warn{color:var(--warn)}
+.meter{height:6px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:6px}
+.meter i{display:block;height:100%;background:var(--deep)}
+:root[data-theme=dark] .meter i{background:var(--lime)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .meter i{background:var(--lime)}}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:16px}
+.full{grid-column:1/-1}
+fieldset{border:1px solid var(--line);border-radius:12px;padding:16px;margin:0 0 20px}
+legend{font:700 17px "Inter Tight",sans-serif;padding:0 6px}
+.row2{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.sp{flex:1}
+.muted{color:var(--mute)}
+.small{font-size:14px}
+.empty{text-align:center;padding:48px 16px;color:var(--mute)}
+.steps{display:flex;gap:0;overflow-x:auto;border-bottom:1px solid #ffffff40;margin-top:20px}
+.steps button{flex:none;background:none;border:0;border-bottom:3px solid transparent;border-radius:0;color:#cfe3da;padding:10px 14px;text-align:left;min-width:150px}
+.steps button b{display:block;font-size:13px;color:var(--lime);font-weight:600}
+.steps button.on{border-color:var(--coral);color:#fff}
+.steps button.approved b{color:#9ee6b4}
+.steps button.running b{color:var(--coral)}
+.panel{display:grid;gap:16px}
+.log{background:#0d1a17;color:#cfe3da;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;padding:12px 14px;border-radius:8px;max-height:220px;overflow:auto;white-space:pre-wrap}
+.live{border:1px dashed var(--line);border-radius:8px;padding:12px 14px;max-height:360px;overflow:auto;white-space:pre-wrap;font-size:14px}
+.note{padding:12px 14px;border-radius:8px;background:var(--card);border-left:4px solid var(--deep)}
+.note.hot{border-color:var(--coral)}
+.docwrap{border:1px solid var(--line);border-radius:10px;max-height:75vh;overflow:auto;contain:paint;background:#fff}
+.kv{display:grid;grid-template-columns:minmax(0,180px) minmax(0,1fr);gap:6px 16px;margin:0}
+.kv dt{color:var(--mute);font-size:14px}.kv dd{margin:0}
+.card{border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:8px 0}
+.card.high{border-left:5px solid var(--coral)}.card.medium{border-left:5px solid var(--warn)}.card.low{border-left:5px solid var(--line)}
+ul{margin:.3em 0;padding-left:1.2em}
+.score{font:700 56px/1 "Inter Tight",sans-serif}
+.dialog{position:fixed;inset:0;background:#0008;display:grid;place-items:center;padding:16px;z-index:9}
+.dialog>div{background:var(--bg);border-radius:12px;padding:20px;max-width:480px;width:100%}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#0d1a17;color:#fff;padding:12px 16px;border-radius:8px;z-index:10;max-width:92vw}
+.toast.bad{background:var(--coral)}
+.hidden{display:none!important}
+.work{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:960px){.work{grid-template-columns:minmax(0,1fr)}}
+.chat{position:sticky;top:12px;display:flex;flex-direction:column;height:min(82vh,780px);border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+@media(max-width:960px){.chat{position:static;height:70vh}}
+.chathead{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.chathead label{display:flex;flex-direction:row;align-items:center;gap:6px;font-weight:500;font-size:14px;}
+.chathead b{margin-right:auto}
+.chathead input{width:auto;min-height:0}
+.msgs{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:92%;padding:10px 13px;border-radius:12px;background:var(--card);white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.you{align-self:flex-end;background:var(--deep);color:#fff}
+.msg.sys{align-self:center;background:none;color:var(--mute);font-size:14px;text-align:center;padding:2px}
+.msg .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.msg .btns button{min-height:38px;padding:0 12px;font-size:14px}
+.msg time{display:block;font-size:12px;color:var(--mute);margin-top:4px}
+.msg.you time{color:#cfe3da}
+.composer{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line);align-items:flex-end}
+.composer textarea{min-height:48px;max-height:160px;resize:none}
+.working{display:flex;gap:8px;align-items:center;color:var(--mute);font-size:14px;padding:0 14px 8px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--coral);animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.3}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top">
+  <div class="bar"><a class="brand" href="#orders">Assignment Studio</a>
+    <nav><a href="#orders">Orders</a><a class="cta" href="#new">New order</a></nav></div>
+</header>
+<main id="app"><section class="band hero"><div class="wrap"><h1>Loading your orders…</h1></div></section></main>
+<div id="toast" class="toast hidden" role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/marked@15.0.7/lib/marked.umd.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.5.0/dist/purify.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/docx@9.15.4/dist/index.iife.js"></script>
+<script>
+{
+// ================= constants =================
+const STEPS = [
+  {key:"log", name:"Order log", sub:"Details & documents"},
+  {key:"analyse", name:"Requirements", sub:"Critical analysis"},
+  {key:"research", name:"Research", sub:"Credible sources"},
+  {key:"draft", name:"Draft", sub:"Section writers"},
+  {key:"distinction", name:"Distinction check", sub:"Gaps & improvements"},
+  {key:"verify", name:"Final verification", sub:"References & links"},
+  {key:"deliver", name:"Word file", sub:"Download"},
+];
+const STATUS = ["New","In progress","Ready","Delivered","Cancelled"];
+const LABEL = {todo:"Not started",running:"Working…",review:"Ready",approved:"Done",error:"Error"};
+const PIPE = ["analyse","research","draft","distinction","verify"];
+let AUTOSTART = null, PIPE_ON = false, PIPE_STOP = false, CHAT = [], chatSave = Promise.resolve(), thinking = false;
+const $app = document.getElementById("app");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const safeUrl = u => /^https?:\/\//i.test(String(u||"")) ? String(u) : "";
+const words = md => ((String(md||"").split(/\n#{1,3}\s*(references|reference list|bibliography|works cited)\s*\n/i)[0]).replace(/[#*_>`|]/g," ").match(/[A-Za-z0-9’'][A-Za-z0-9’'.-]*/g)||[]).length;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const today = () => { const d=new Date(); return d; };
+
+let db = null, sample = null, downloads = null;
+let ORDERS = [];          // order docs
+let CUR = null;           // open order
+let OUT = {};             // outputs of open order: key -> {text,data}
+let sel = "log";
+let editing = false;
+let runningKey = null, runCtl = null;
+const live = {text:"", log:[]};
+
+// ================= helpers =================
+function toast(msg, bad){ const t=document.getElementById("toast"); t.textContent=msg; t.className="toast"+(bad?" bad":""); clearTimeout(toast.t); toast.t=setTimeout(()=>t.classList.add("hidden"),5000); }
+function confirmBox(msg){ return new Promise(res=>{ const d=document.createElement("div"); d.className="dialog"; d.innerHTML=`<div><p>${esc(msg)}</p><div class="row2"><span class="sp"></span><button id="dlgNo">Cancel</button><button class="go" id="dlgYes">Continue</button></div></div>`; document.body.append(d); d.querySelector("#dlgYes").onclick=()=>{d.remove();res(true)}; d.querySelector("#dlgNo").onclick=()=>{d.remove();res(false)}; }); }
+function timeLeft(dl){ if(!dl) return {t:"No deadline",c:""}; const ms=new Date(dl)-new Date(), h=Math.round(ms/36e5); if(ms<0) return {t:`Overdue ${Math.abs(h)}h`,c:"hot"}; if(h<24) return {t:`${h}h left`,c:"hot"}; if(h<72) return {t:`${Math.floor(h/24)}d ${h%24}h left`,c:"warn"}; return {t:`${Math.round(h/24)} days left`,c:""}; }
+function fmtDate(dl){ if(!dl) return "—"; const d=new Date(dl); return isNaN(d)?esc(dl):d.toLocaleString([], {dateStyle:"medium", timeStyle:"short"}); }
+function newId(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+function wordLimit(o){
+  const base = Number(OUT.analyse?.data?.wordCount) || Number(o.words) || 2000;
+  const notes = `${o.notesForAgents||""}\n${o.clarifications||""}`;
+  const m = [...notes.matchAll(/(?:under|below|max(?:imum)?|no more than|at most|limit(?: of)?|keep (?:it|the words?)?\s*(?:under|below|to)?)\s*(\d[\d,]{2,5})\s*words?/gi)].map(x=>Number(x[1].replace(/,/g,""))).filter(n=>n>=300);
+  return m.length ? Math.min(base, ...m) : base;
+}
+function findPlaceholders(md){
+  const body = String(md).split(/\n#{1,2}\s*(?:references|reference list|bibliography)\s*\n/i)[0];
+  return [...new Set((body.match(/\[(?![SA]?\d)[^\]\n]{1,60}\]|\b(?:XX+|TBC|TBD)\b/g)||[]).filter(x=>!/^\[\d|et al|n\.d|online|accessed|sic\]/i.test(x)))];
+}
+function targetSources(w){ return Math.max(8, Math.min(40, Math.round((Number(w)||2000)/150))); }
+
+function extractJson(text){
+  const fenced=[...String(text).matchAll(/```(?:json)?\s*([\s\S]*?)```/g)].map(m=>m[1]).reverse();
+  for(const c of [...fenced, text]){ for(const [o,cl] of [["{","}"],["[","]"]]){ const s=c.indexOf(o), e=c.lastIndexOf(cl); if(s<0||e<=s) continue; try{ return JSON.parse(c.slice(s,e+1)); }catch{} } }
+  throw new Error("The agent's answer was not in the expected format. Run this step again.");
+}
+async function pool(items, n, fn){ const out=new Array(items.length); let i=0; await Promise.all(Array.from({length:Math.min(n,items.length)}, async()=>{ while(i<items.length){ const k=i++; out[k]=await fn(items[k],k); } })); return out; }
+
+// Render model Markdown safely in a shadow root.
+function mdInto(host, text){
+  const root = host.shadowRoot || host.attachShadow({mode:"open"});
+  let html;
+  if(window.marked && window.DOMPurify){ html = DOMPurify.sanitize(marked.parse(String(text||"")), {FORBID_TAGS:["style","form","input","button","textarea","select"], FORBID_ATTR:["style","color","bgcolor"]}); }
+  else { html = `<pre style="white-space:pre-wrap">${esc(text)}</pre>`; }
+  root.innerHTML = `<style>:host{display:block;color:#111;background:#fff;padding:28px clamp(16px,4vw,48px);font:17px/1.7 Georgia,"Times New Roman",serif}h1,h2,h3{font-family:Inter,system-ui,sans-serif;line-height:1.2}a{color:#00463c;word-break:break-all}table{border-collapse:collapse}td,th{border:1px solid #ddd;padding:4px 8px}</style>${html}`;
+}
+
+// ================= Claude calls =================
+async function ask(prompt, {web=false, tier="complex", onText}={}){
+  if(!sample) throw new Error("Claude isn't available in this view. Open the page on claude.ai while signed in.");
+  for(let attempt=0; attempt<2; attempt++){
+    try{
+      const r = await sample(prompt, {modelTier:tier, cache:false, ...(web?{webSearch:true}:{}), ...(onText?{onText}:{}), ...(runCtl?{signal:runCtl.signal}:{})});
+      return r;
+    }catch(e){
+      if(e?.code==="rate_limited" && attempt===0){ logLine("Claude is busy, waiting 30 seconds and trying once more…"); await sleep(30000); continue; }
+      if(e?.code==="not_granted") throw new Error("You declined Claude access for this page. Reload and allow it to run the agents.");
+      throw new Error(e?.message || String(e));
+    }
+  }
+}
+async function askJson(prompt, opts){ const r=await ask(prompt, opts); return {value:extractJson(r.text), sources:r.sources||[], truncated:r.truncated}; }
+
+// ================= prompts =================
+const AUTHORITY = `Authority: you are trusted to make every decision a skilled lead writer would make, using the brief, marking criteria, module guide, templates, lecture materials and the lead writer's instructions. Do not stop, hedge or leave choices open. Where documents conflict or are silent, decide using this order of priority: the lead writer's instructions and clarifications, then the assessment brief/specification and marking criteria, then the module guide and template, then lecture materials, then sound academic convention. Be decisive and specific.`;
+const STYLE = `House style:
+- Write as a strong student at the stated level would: clear, precise, analytical; argue, evaluate and synthesise rather than describe.
+- Use the stated English variety (default UK English).
+- Vary sentence length; no filler ("In today's world", "It is important to note", "delve", "tapestry", "plays a crucial role", "in conclusion, it is clear that").
+- Never invent facts, statistics, quotations, page numbers or references. Cite only sources from the provided source list.
+- This is the finished submission text, not a template. NEVER write placeholders or bracketed gaps such as [Topic], [Sector], [Student name], [insert ...], [p.], XX or "TBC". If a detail is missing, make a sensible, specific, realistic choice that fits the brief and write it as fact.
+- No title page, table of contents, student details or word-count lines: the Word export adds the cover page.`;
+
+function orderCtx(o){
+  return `${AUTHORITY}
+<order>
+Title/topic: ${o.title||"(not given)"}
+University: ${o.university||"(not given)"}
+Course/module: ${o.course||"(not given)"}
+Academic level: ${o.level||"(not given)"}
+Assignment type: ${o.type||"(not given)"}
+Target word count: ${o.words||"(not given)"}
+Referencing style: ${o.referencing||"(not given)"}
+English variety: ${o.language||"UK English"}
+</order>${o.notesForAgents?`
+<writer_instructions>
+Instructions from the lead writer (follow these):
+${o.notesForAgents}
+</writer_instructions>`:""}${o.clarifications?`
+<clarifications>
+Answers the lead writer gave to your team's questions:
+${o.clarifications}
+</clarifications>`:""}`;
+}
+const brief = () => OUT.analyse?.text || "";
+function sourceList(){
+  const s = OUT.research?.data?.sources || [];
+  return s.map(x=>`[${x.id}] ${x.authors||"Unknown"} (${x.year||"n.d."}). ${x.title}. ${x.publisher||""}. ${x.doi?"doi:"+x.doi:""} ${x.url||""}\n   Key points: ${(x.keyPoints||[]).join("; ")}`).join("\n") || "No sources.";
+}
+
+// ---------- Step 2: requirements ----------
+async function runAnalyse(o){
+  logLine("Reading the brief and documents…");
+  const files = (o._files||[]).map(f=>`--- ${f.name} ---\n${f.text}`).join("\n\n");
+  const prompt = `You are the Requirements Analyst on an academic writing team. Read the assignment brief and every document with great care and critical judgement. Find every requirement, including ones hidden in small print, the marking rubric, learning outcomes and module guidance. Think about what the marker really wants and what separates a pass from a distinction.
+
+${orderCtx(o)}
+<brief>
+${o.brief||"(none pasted)"}
+</brief>
+<rubric>
+${o.rubric||"(none pasted)"}
+</rubric>
+<documents>
+${files||"(none)"}
+</documents>
+${extraNote()}
+Return ONLY a JSON object with these keys:
+{"title": string, "assignmentType": string, "centralQuestion": string, "academicLevel": string, "wordCount": number, "referencingStyle": string,
+ "taskBreakdown": [string],            // every task the student must do, in order
+ "learningOutcomes": [string],
+ "markingCriteria": [{"criterion": string, "weight": string, "distinctionLooksLike": string}],
+ "requiredElements": [string], "constraints": [string],
+ "theoriesOrModelsExpected": [string],
+ "researchQuestions": [string],        // 4-8
+ "searchKeywords": [string],
+ "commonPitfalls": [string],           // what would lose marks
+ "decisions": [{"issue": string, "decision": string, "basis": string}],  // every unclear or conflicting point (word count, structure, scope, deadline year, appendices, voice, method route…) with the decision you made and which document or rule it rests on
+ "topicChoice": null | {             // REQUIRED when the brief lets the student choose the topic/case/organisation and no specific one is given in the order, instructions or clarifications; otherwise null
+    "candidates": [{"topic": string, "fit": string, "evidenceBase": string, "feasibility": string, "originality": string, "risks": string, "score": number}],  // 3-4 specific, contemporary candidates that fit the module, programme and level, scored 1-10 critically
+    "chosen": string,                   // the strongest candidate, stated precisely (phenomenon, population/organisation, context, time frame)
+    "why": string},                     // 2-3 sentences of critical justification against the others
+   // Choose the topic YOURSELF using web search where useful: prefer one with a clear gap, enough recent peer-reviewed literature, realistic data access for a student, and a strong fit with the module's learning outcomes. Use the chosen topic in "title", "centralQuestion", "researchQuestions" and "searchKeywords". Never leave the topic generic.
+ "questionsForWriter": [{"question": string, "why": string, "suggestedAnswer": string}],  // almost always []. Only facts nobody but the student can know AND that no reasonable decision can cover (max 2). Decide everything else yourself and record it in "decisions". Do NOT ask about the topic: choose it. Put real questions here, not in "ambiguities". Skip anything already answered in <clarifications>.
+ "checklist": [string]}                // concrete pass/fail items to verify before delivery`;
+  const {value} = await askJson(prompt, {web:true});
+  return {text: JSON.stringify(value,null,2), data: value};
+}
+
+// ---------- Step 3: research ----------
+async function runResearch(o){
+  const b = OUT.analyse.data || {};
+  const target = targetSources(b.wordCount || o.words);
+  const qs = (b.researchQuestions||[]).length ? b.researchQuestions : [b.centralQuestion || o.title];
+  const groups = Math.min(4, Math.max(2, Math.ceil(target/7)));
+  const chunks = Array.from({length:groups}, (_,g)=>qs.filter((_,i)=>i%groups===g)).filter(c=>c.length);
+  const per = Math.ceil(target*1.3/chunks.length);
+  logLine(`Target: ${target} sources for about ${b.wordCount||o.words||"?"} words. ${chunks.length} research agents searching in parallel.`);
+  const results = await pool(chunks, 2, async (qset, i) => {
+    logLine(`Research agent ${i+1} searching: ${qset.join(" | ")}`);
+    const r = await ask(`You are Research Agent ${i+1} on an academic writing team. Use web search to find genuine, credible, citable sources.
+
+Rules:
+- Prefer peer-reviewed journal articles, academic books, systematic reviews, and reports from governments, international bodies and professional bodies. Mix seminal work with recent work (mostly last 10 years).
+- Avoid essay sites, content farms, Wikipedia, anonymous blogs and AI-generated pages.
+- Only list sources you actually found in search results. Never invent authors, years, titles, journals, DOIs or URLs. Leave a field empty if unknown.
+- Search several times with different keywords to cover a wide range of perspectives, including critical or opposing views.
+
+${orderCtx(o)}
+Central question: ${b.centralQuestion||o.title}
+Your research questions:
+${qset.map(q=>"- "+q).join("\n")}
+Useful keywords: ${(b.searchKeywords||[]).join(", ")}
+${extraNote()}
+Find about ${per} strong sources. Return ONLY a JSON object:
+{"notes": "Markdown research notes: key findings, statistics, debates, theories and counter-arguments for your questions, citing sources as (Author, Year)",
+ "sources": [{"authors": string, "year": string, "title": string, "publisher": string, "type": "journal article|book|report|website|other", "doi": string, "url": string, "keyPoints": [string], "useFor": string}]}`, {web:true});
+    let val; try{ val = extractJson(r.text); }catch{ val = {notes:r.text, sources:[]}; }
+    logLine(`Research agent ${i+1} returned ${(val.sources||[]).length} sources (${(r.sources||[]).length} pages seen in search).`);
+    return {val, seen:r.sources||[]};
+  });
+  // merge + dedupe + check each URL was really seen in search results
+  const norm = u => String(u||"").toLowerCase().replace(/^https?:\/\/(www\.)?/,"").replace(/[#?].*$/,"").replace(/\/$/,"");
+  const seen = new Set(results.flatMap(r=>r.seen.map(s=>norm(s.url))));
+  const all = [], keys = new Set();
+  for(const r of results) for(const s of (r.val.sources||[])){
+    const ks = [(s.doi||"").toLowerCase(), norm(s.url), (s.title||"").toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,60)].filter(Boolean);
+    if(!ks.length || ks.some(k=>keys.has(k))) continue; ks.forEach(k=>keys.add(k));
+    all.push({...s, id:`S${all.length+1}`, linkSeen: !!(s.url && seen.has(norm(s.url)))});
+  }
+  const notes = results.map((r,i)=>`### Research agent ${i+1}\n\n${r.val.notes||""}`).join("\n\n");
+  logLine(`Merged: ${all.length} unique sources. ${all.filter(s=>s.linkSeen).length} links confirmed in search results.`);
+  if(all.length < target*0.6) logLine(`Warning: fewer sources than the target (${target}). Consider re-running with extra instructions.`);
+  return {text: notes, data:{sources:all, target}};
+}
+
+// ---------- Step 4: draft ----------
+async function runDraft(o){
+  const b = OUT.analyse.data || {};
+  const total = Math.round(wordLimit(o)*0.95);
+  const ref = b.referencingStyle || o.referencing || "Harvard";
+  logLine("Outline architect planning the structure…");
+  const {value:outline} = await askJson(`You are the Outline Architect on an academic writing team. Design a structure that answers the central question directly, maps onto every marking criterion and earns distinction-level marks.
+
+${orderCtx(o)}
+<requirements>
+${brief()}
+</requirements>
+<sources>
+${sourceList()}
+</sources>
+<research_notes>
+${OUT.research.text}
+</research_notes>
+${extraNote()}
+Plan ONLY main-text sections (no title page, contents page, student details, abstract unless required, or reference list). Use at most ${Math.max(4, Math.round(total/250))} sections; sub-points go inside a section. Section word targets must add up to ${total} words (references excluded): this is a hard limit. Never use placeholders: every heading names the real topic. Return ONLY JSON:
+{"title": string, "thesis": string, "sections": [{"heading": string, "wordTarget": number, "purpose": string, "keyPoints": [string], "sourceIds": [string], "criteria": [string]}]}`);
+  logLine(`Outline ready: ${outline.sections.length} sections. Section writers starting…`);
+  const secs = await pool(outline.sections, 3, async (s, i) => {
+    logLine(`Writer ${i%3+1} writing section ${i+1}: ${s.heading} (${s.wordTarget} words)`);
+    const r = await ask(`You are a Section Writer on an academic writing team. Write ONE section of a larger piece so that the editor can join all sections seamlessly.
+
+${STYLE}
+
+${orderCtx(o)}
+<requirements>
+${brief()}
+</requirements>
+<full_plan>
+${JSON.stringify(outline)}
+</full_plan>
+<sources>
+${sourceList()}
+</sources>
+<research_notes>
+${OUT.research.text}
+</research_notes>
+${extraNote()}
+Write ONLY section ${i+1}: "${s.heading}".
+- About ${s.wordTarget} words: do not exceed it by more than 5%.
+- Cover in order: ${(s.keyPoints||[]).join(" | ")}
+- Cite mainly ${(s.sourceIds||[]).join(", ")||"the relevant sources"} using ${ref} in-text citations with the real author names and years from the source list (never the [S#] codes).
+- Begin with "## ${s.heading}". No reference list. Output only the section text.`);
+    logLine(`Section ${i+1} done (${words(r.text)} words).`);
+    return r.text.trim();
+  });
+  const body = secs.join("\n\n");
+  logLine("Building the reference list…");
+  const refs = await ask(`Create the ${ref} reference list for this text. Include every source cited in the text and nothing else, formatted exactly to ${ref} rules, in the correct order, with DOI or URL where known. Use only the details in the source list; never invent details.
+<sources>
+${sourceList()}
+</sources>
+<text>
+${body}
+</text>
+Output ONLY the list entries, one per paragraph, no heading.`);
+  const text = `# ${outline.title||o.title}\n\n${body}\n\n## References\n\n${refs.text.trim()}`;
+  logLine(`Draft complete: ${words(text)} words (target ${total}).`);
+  return {text, data:{outline, words:words(text)}};
+}
+
+// ---------- Step 5: distinction check ----------
+function splitSections(md){
+  const [main, ...rest] = String(md).split(/\n(?=#{1,2}\s*(?:references|reference list|bibliography|works cited)\s*\n)/i);
+  const refs = rest.join("\n");
+  const parts = main.split(/\n(?=## )/);
+  const title = parts[0].startsWith("# ") && !parts[0].startsWith("## ") ? parts.shift().split("\n")[0] : "";
+  return {title, sections: parts.map(p=>p.trim()).filter(Boolean), refs};
+}
+async function runDistinction(o){
+  const b = OUT.analyse.data || {};
+  const ref = b.referencingStyle || o.referencing || "Harvard";
+  const doc = OUT.draft.text;
+  logLine("Distinction reviewer marking the draft…");
+  const {value:report} = await askJson(`You are a senior university marker. Mark this draft strictly against the marking criteria and tell the team exactly what is needed to reach a distinction / first-class mark.
+
+<requirements>
+${brief()}
+</requirements>
+<sources>
+${sourceList()}
+</sources>
+<draft>
+${doc}
+</draft>
+Measured word count (excluding references): ${words(doc)}.
+${extraNote()}
+Return ONLY JSON:
+{"currentScore": number, "predictedBand": string, "summary": string,
+ "criteria": [{"criterion": string, "score": number, "comment": string}],
+ "checklist": [{"item": string, "met": boolean, "note": string}],
+ "gaps": [{"priority": "high"|"medium"|"low", "section": string, "problem": string, "fix": string}],
+ "strengths": [string]}`);
+  logLine(`Current mark: ${report.currentScore} (${report.predictedBand}). ${report.gaps?.length||0} improvements found. Improving each section in parallel…`);
+  const {title, sections} = splitSections(doc);
+  const improved = await pool(sections, 3, async (sec, i) => {
+    const head = sec.split("\n")[0].replace(/^#+\s*/,"");
+    const r = await ask(`You are improving one section of an academic draft to distinction level, using the marker's report.
+
+${STYLE}
+
+<requirements>
+${brief()}
+</requirements>
+<marker_report>
+${JSON.stringify(report)}
+</marker_report>
+<sources>
+${sourceList()}
+</sources>
+<whole_draft_for_context>
+${doc}
+</whole_draft_for_context>
+Rewrite ONLY this section, applying every gap that concerns it (and any general gap that fits here). Deepen critical analysis and evaluation, strengthen evidence and links to the question, and do NOT make it longer: the whole piece must stay within ${wordLimit(o)} words, so cut description to make room for analysis. Remove any placeholder or bracketed gap by writing the specific content. Keep correct ${ref} citations, citing only the source list.
+<section>
+${sec}
+</section>
+Output ONLY the improved section, starting with its "## " heading.`);
+    logLine(`Improved section ${i+1}: ${head}`);
+    return r.text.trim();
+  });
+  const body = improved.join("\n\n");
+  logLine("Rebuilding the reference list…");
+  const refs = await ask(`Create the ${ref} reference list for this text: every cited source and nothing else, correctly formatted and ordered, DOI/URL where known, using only details in the source list.
+<sources>
+${sourceList()}
+</sources>
+<text>
+${body}
+</text>
+Output ONLY the entries, one per paragraph.`);
+  const text = `${title||"# "+(o.title||"")}\n\n${body}\n\n## References\n\n${refs.text.trim()}`;
+  logLine(`Improved version: ${words(text)} words.`);
+  return {text, data:{report, words:words(text)}};
+}
+
+// ---------- Step 6: final verification ----------
+async function runVerify(o){
+  const b = OUT.analyse.data || {};
+  const ref = b.referencingStyle || o.referencing || "Harvard";
+  const doc = OUT.distinction.text;
+  const {refs} = splitSections(doc);
+  const entries = refs.replace(/^#+.*\n/,"").split(/\n\s*\n|\n(?=[A-Z][^\n]{0,80}\(\d{4}|\[\d+\])/).map(s=>s.trim()).filter(s=>s.length>15);
+  logLine(`Checking ${entries.length} references online, a few at a time…`);
+  const batches = []; for(let i=0;i<entries.length;i+=5) batches.push(entries.slice(i,i+5));
+  const checked = (await pool(batches, 2, async (batch, bi) => {
+    const {value, sources} = await askJson(`You are a reference checker. For EACH reference below, search the web to confirm that the work really exists with these authors, year and title, and find its correct DOI or official URL.
+
+${batch.map((r,i)=>`${i+1}. ${r}`).join("\n")}
+
+Return ONLY a JSON array with one object per reference, in the same order:
+[{"reference": string, "status": "verified"|"details wrong"|"not found", "problem": string, "correctedReference": string, "url": string}]
+"correctedReference" must be a correctly formatted ${ref} entry using the real details you found (or the original if it was already right). Never invent details; if you cannot find a work, say "not found".`, {web:true});
+    logLine(`Checked references ${bi*5+1}–${bi*5+batch.length}.`);
+    const seen = new Set(sources.map(s=>String(s.url).replace(/\/$/,"")));
+    return (Array.isArray(value)?value:value.references||[]).map(v=>({...v, linkSeen: !!(v.url && seen.has(String(v.url).replace(/\/$/,"")))}));
+  })).flat();
+  logLine("Cross-checking citations, requirements and word count…");
+  const {value:fix} = await askJson(`You are the final reviewer. Cross-verify this document before delivery. Make only the changes that are needed. Do not polish or rewrite good text.
+
+<requirements>
+${brief()}
+</requirements>
+<reference_check_results>
+${JSON.stringify(checked)}
+</reference_check_results>
+<document>
+${doc}
+</document>
+Measured word count (excluding references): ${words(doc)}. Target: ${b.wordCount||o.words||"as briefed"}.
+${extraNote()}
+Check: every in-text citation matches a reference-list entry and vice versa; citation and list format follow ${ref}; references marked "details wrong" are corrected; references marked "not found" are removed from the list together with their in-text citations (rephrase the sentence minimally, or cite a verified source that supports the same point); spelling, grammar and clearly broken sentences; every checklist requirement is met.
+
+Return ONLY JSON:
+{"edits": [{"find": string, "replace": string, "reason": string}],   // exact, unique snippets copied from the document; keep each edit as small as possible
+ "checklist": [{"item": string, "met": boolean, "note": string}],
+ "summary": string}`);
+  let text = doc, applied = 0; const failed = [];
+  for(const e of (fix.edits||[])){
+    if(e.find && text.includes(e.find)){ text = text.replace(e.find, e.replace ?? ""); applied++; }
+    else failed.push(e);
+  }
+  logLine(`Applied ${applied} of ${(fix.edits||[]).length} corrections${failed.length?`; ${failed.length} could not be matched (listed below)`:""}.`);
+  text = await enforceLimits(o, text, ref);
+  return {text, data:{references:checked, edits:fix.edits||[], failed, checklist:fix.checklist||[], summary:fix.summary||"", words:words(text), placeholders:findPlaceholders(text), limit:wordLimit(o)}};
+}
+
+// Hard checks done in code: word limit and no placeholders. Tightens sections that need it.
+async function enforceLimits(o, text, ref){
+  const limit = wordLimit(o);
+  for(let pass=0; pass<2; pass++){
+    const over = words(text) - limit, ph = findPlaceholders(text);
+    if(over <= limit*0.02 && !ph.length) break;
+    logLine(over>0 ? `Document is ${words(text)} words, limit ${limit}. Tightening it…` : `Removing ${ph.length} placeholder(s)…`);
+    const {title, sections, refs} = splitSections(text);
+    const total = words(sections.join("\n\n"));
+    const goal = Math.round(limit*0.97);
+    const out = await pool(sections, 3, async sec => {
+      const w = words(sec), target = over>0 ? Math.max(60, Math.round(w*goal/total)) : w;
+      const bad = findPlaceholders(sec);
+      if(w <= target*1.03 && !bad.length) return sec;
+      const r = await ask(`Edit this section of an academic text. ${w>target*1.03?`Cut it from ${w} to about ${target} words (never more). Keep the strongest analysis, evidence and every citation that still supports a sentence; remove repetition, description and filler first.`:"Keep its length."} ${bad.length?`Replace every placeholder (${bad.join(", ")}) with specific, realistic content consistent with the rest of the document; never leave brackets or gaps.`:""}
+
+${STYLE}
+${orderCtx(o)}
+<section>
+${sec}
+</section>
+Output ONLY the edited section, starting with its "## " heading.`);
+      return r.text.trim();
+    });
+    const body = out.join("\n\n");
+    const cited = await ask(`Here is a ${ref} reference list and a text. Output ONLY the entries from the list that are cited in the text, unchanged, one per paragraph, in the correct order. Do not add entries.
+<list>
+${refs.replace(/^#+.*\n/,"")}
+</list>
+<text>
+${body}
+</text>`);
+    text = `${title}\n\n${body}\n\n## References\n\n${cited.text.trim()}`;
+    logLine(`Now ${words(text)} words.`);
+  }
+  return text;
+}
+
+const RUN = {analyse:runAnalyse, research:runResearch, draft:runDraft, distinction:runDistinction, verify:runVerify};
+const NEEDS = {analyse:"log", research:"analyse", draft:"research", distinction:"draft", verify:"distinction", deliver:"verify"};
+let CUR_EXTRA = "";
+function extraNote(){ const t=CUR_EXTRA.trim(); return t?`<extra_instructions_from_lead_writer>\n${t}\n</extra_instructions_from_lead_writer>`:""; }
+
+// ================= storage =================
+const oRef = id => db.doc(`orders/${id}`);
+const outRef = (id,k) => db.doc(`orders/${id}/out/${k}`);
+async function saveOrder(o){ const {_files, ...clean} = o; clean.updatedAt = new Date().toISOString(); await oRef(o.id).set(JSON.parse(JSON.stringify(clean))); }
+async function loadOutputs(id){ OUT = {}; const snap = await db.collection(`orders/${id}/out`).get(); for(const d of snap.docs) OUT[d.id] = d.data(); }
+async function loadFiles(o){ if(o._files) return o._files; const snap = await db.collection(`orders/${o.id}/files`).get(); const parts = snap.docs.map(d=>d.data()).sort((a,b)=>a.n-b.n); const by={}; for(const p of parts){ (by[p.name] ||= []).push(p.text); } o._files = Object.entries(by).map(([name,t])=>({name, text:t.join("")})); return o._files; }
+
+// ================= file reading =================
+function loadScript(src){ return new Promise((res,rej)=>{ const s=document.createElement("script"); s.src=src; s.onload=res; s.onerror=()=>rej(new Error("Could not load "+src)); document.head.append(s); }); }
+async function readFile(f){
+  const ext = f.name.split(".").pop().toLowerCase();
+  if(["txt","md","csv"].includes(ext)) return await f.text();
+  if(ext==="docx"){ if(!window.mammoth) await loadScript("https://cdn.jsdelivr.net/npm/mammoth@1.13.0/mammoth.browser.min.js"); return (await mammoth.extractRawText({arrayBuffer: await f.arrayBuffer()})).value; }
+  if(ext==="pdf"){
+    if(!window.pdfjsLib){ await loadScript("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"); await loadScript("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"); pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"; }
+    const pdf = await pdfjsLib.getDocument({data: new Uint8Array(await f.arrayBuffer())}).promise; let out="";
+    for(let p=1;p<=pdf.numPages;p++){ const c=await (await pdf.getPage(p)).getTextContent(); out += c.items.map(i=>i.str+(i.hasEOL?"\n":" ")).join("")+"\n\n"; }
+    return out;
+  }
+  throw new Error(`${f.name}: use PDF, Word (.docx) or text files.`);
+}
+
+// ================= router =================
+function route(){
+  const h = location.hash.slice(1) || "orders";
+  editing = false;
+  if(h==="new") return viewNew();
+  if(h.startsWith("o-")) return viewOrder(h.slice(2));
+  return viewOrders();
+}
+window.addEventListener("hashchange", () => { if(runningKey && !location.hash.startsWith("#o-"+CUR?.id)) toast("An agent is still working on the open order. Keep this tab open until it finishes."); route(); });
+
+// ================= Orders view =================
+function viewOrders(){
+  const list = [...ORDERS].sort((a,b)=>(a.deadline||"9").localeCompare(b.deadline||"9"));
+  const active = list.filter(o=>!["Delivered","Cancelled"].includes(o.status));
+  const due = active.filter(o=>o.deadline && new Date(o.deadline)-new Date() < 48*36e5).length;
+  const unpaid = list.filter(o=>o.paid!==true && o.status!=="Cancelled").reduce((s,o)=>s+(parseFloat(o.price)||0),0);
+  const earned = list.filter(o=>o.paid===true).reduce((s,o)=>s+(parseFloat(o.price)||0),0);
+  $app.innerHTML = `
+  <section class="band hero"><div class="wrap">
+    <h1>${active.length ? `${active.length} active order${active.length>1?"s":""}${due?`, ${due} due within 48 hours`:""}` : "No active orders"}</h1>
+    <p>Log an order, then let the agents analyse, research, draft, check for distinction and verify every reference. You approve each step.</p>
+    <div class="figs">
+      <div><b>${active.length}</b><span>Active</span></div>
+      <div class="${due?"hot":""}"><b>${due}</b><span>Due within 48h</span></div>
+      <div><b>${list.filter(o=>o.status==="Ready").length}</b><span>Ready to deliver</span></div>
+      <div><b>${unpaid.toFixed(0)}</b><span>Unpaid</span></div>
+      <div><b>${earned.toFixed(0)}</b><span>Paid</span></div>
+    </div>
+  </div></section>
+  <section class="band"><div class="wrap">
+    <div class="row2"><h2>Order log</h2><span class="sp"></span><input id="q" placeholder="Search student, title, university" style="max-width:320px"><button class="go" id="newBtn">New order</button></div>
+    ${list.length ? `<div class="scroll"><table class="stack"><thead><tr><th>Assignment</th><th>Student</th><th>Deadline</th><th>Progress</th><th>Status</th><th>Price</th></tr></thead><tbody id="rows"></tbody></table></div>`
+     : `<div class="empty"><h3>Your order log is empty</h3><p>Start with the student's details and the assignment brief.</p><button class="go" id="newBtn2">Log the first order</button></div>`}
+  </div></section>`;
+  const draw = q => { const tb=document.getElementById("rows"); if(!tb) return; q=(q||"").toLowerCase();
+    tb.innerHTML = list.filter(o=>!q || [o.title,o.student,o.university,o.course].join(" ").toLowerCase().includes(q)).map(o=>{ const tl=timeLeft(o.deadline); const done=STEPS.filter(s=>o.steps?.[s.key]==="approved").length;
+      return `<tr class="row" data-id="${esc(o.id)}" tabindex="0"><td><b>${esc(o.title)}</b><div class="small muted">${esc([o.course,o.words?o.words+" words":""].filter(Boolean).join(" · "))}</div></td><td>${esc(o.student||"—")}<div class="small muted">${esc(o.university||"")}</div></td><td>${fmtDate(o.deadline)}<div><span class="pill ${tl.c}">${tl.t}</span></div></td><td>${done}/${STEPS.length} steps<div class="meter"><i style="width:${done/STEPS.length*100}%"></i></div></td><td><span class="pill ${o.status==="Ready"?"ok":o.status==="In progress"?"warn":""}">${esc(o.status)}</span></td><td>${esc(o.currency||"")}${esc(o.price||"—")} ${o.price?(o.paid===true?'<span class="pill ok">Paid</span>':o.paid==="part"?'<span class="pill warn">Part paid</span>':'<span class="pill">Unpaid</span>'):""}</td></tr>`; }).join("");
+    tb.querySelectorAll("tr.row").forEach(tr=>{ const go=()=>location.hash="o-"+tr.dataset.id; tr.onclick=go; tr.onkeydown=e=>{ if(e.key==="Enter") go(); }; }); };
+  draw("");
+  document.getElementById("q").oninput = e => draw(e.target.value);
+  for(const id of ["newBtn","newBtn2"]) { const b=document.getElementById(id); if(b) b.onclick=()=>location.hash="new"; }
+}
+
+// ================= Order form (step 1) =================
+function orderForm(o={}){
+  const opt = (arr, v) => arr.map(x=>`<option ${x===v?"selected":""}>${esc(x)}</option>`).join("");
+  return `
+  <fieldset><legend>Student</legend><div class="grid">
+    <label>Student name<input id="f_student" value="${esc(o.student)}"></label>
+    <label>Student ID / reference<input id="f_studentId" value="${esc(o.studentId)}"></label>
+    <label>Contact (email / phone)<input id="f_contact" value="${esc(o.contact)}"></label>
+    <label>University<input id="f_university" value="${esc(o.university)}"></label>
+    <label>Course / module<input id="f_course" value="${esc(o.course)}"></label>
+  </div></fieldset>
+  <fieldset><legend>Assignment</legend><div class="grid">
+    <label class="full">Title or topic<input id="f_title" required value="${esc(o.title)}"></label>
+    <label>Academic level<select id="f_level">${opt(["Foundation / Level 3","Undergraduate Year 1","Undergraduate Year 2","Undergraduate Year 3 / Final","Master's","PhD","Other"], o.level||"Undergraduate Year 2")}</select></label>
+    <label>Type<select id="f_type">${opt(["Essay","Report","Case study","Literature review","Reflective essay","Research proposal","Dissertation / chapter","Critical analysis","Presentation script","Other"], o.type)}</select></label>
+    <label>Word count<input id="f_words" type="number" min="100" step="50" value="${esc(o.words)}"></label>
+    <label>Referencing style<select id="f_referencing">${opt(["Harvard","APA 7th","MLA 9th","Chicago","OSCOLA","IEEE","Vancouver"], o.referencing)}</select></label>
+    <label>English<select id="f_language">${opt(["UK English","US English","Australian English"], o.language)}</select></label>
+  </div></fieldset>
+  <fieldset><legend>Deadline and payment</legend><div class="grid">
+    <label>Deadline<input id="f_deadline" type="datetime-local" value="${esc(o.deadline)}"></label>
+    <label>Currency<select id="f_currency">${opt(["£","$","€","AED","PKR","₹","A$"], o.currency||"£")}</select></label>
+    <label>Price<input id="f_price" inputmode="decimal" value="${esc(o.price)}"></label>
+    <label>Paid<select id="f_paid"><option value="no">Not paid</option><option value="part" ${o.paid==="part"?"selected":""}>Part paid</option><option value="yes" ${o.paid===true||o.paid==="yes"?"selected":""}>Paid</option></select></label>
+    <label>Status<select id="f_status">${opt(STATUS, o.status||"New")}</select></label>
+  </div></fieldset>
+  <fieldset><legend>Brief and documents</legend><div class="grid">
+    <label class="full">Assignment brief <small>Paste the full brief, including the small print.</small><textarea id="f_brief" rows="8">${esc(o.brief)}</textarea></label>
+    <label class="full">Marking rubric <small>Optional but makes the distinction check much sharper.</small><textarea id="f_rubric" rows="5">${esc(o.rubric)}</textarea></label>
+    <label class="full">Documents <small>Brief, rubric, module handbook, lecture slides, readings (PDF, Word, text). Text is read in your browser.</small><input id="f_files" type="file" multiple accept=".pdf,.docx,.txt,.md,.csv"></label>
+    <div class="full small muted" id="fileList">${(o.fileNames||[]).length?"Saved: "+o.fileNames.map(esc).join(", "):""}</div>
+    <label class="full">Notes for the agents <small>e.g. "student wants a critical tone", "must use NHS sources".</small><textarea id="f_notesForAgents" rows="2">${esc(o.notesForAgents)}</textarea></label>
+    <label class="full">Private notes <small>Not sent to the agents.</small><textarea id="f_notes" rows="2">${esc(o.notes)}</textarea></label>
+  </div></fieldset>`;
+}
+const FIELDS = ["student","studentId","contact","university","course","title","level","type","words","referencing","language","deadline","currency","price","paid","status","brief","rubric","notesForAgents","notes"];
+function readForm(o){ for(const k of FIELDS){ const el=document.getElementById("f_"+k); if(!el) continue; o[k]=el.value; } o.paid = o.paid==="yes" ? true : o.paid==="part" ? "part" : false; o.words = Number(o.words)||""; return o; }
+async function saveFilesFrom(o){
+  const input = document.getElementById("f_files"); const files=[...(input?.files||[])]; if(!files.length) return;
+  o._files = await loadFiles(o);
+  for(const f of files){
+    toast(`Reading ${f.name}…`);
+    const text = await readFile(f);
+    const chunks = text.match(/[\s\S]{1,100000}/g) || [""];
+    for(let n=0;n<chunks.length;n++) await db.doc(`orders/${o.id}/files/${(f.name+"-"+n).replace(/[^A-Za-z0-9_.~:@+-]/g,"_").slice(0,180)}`).set({name:f.name, n, text:chunks[n]});
+    o._files.push({name:f.name, text});
+    o.fileNames = [...new Set([...(o.fileNames||[]), f.name])];
+  }
+}
+
+function viewNew(){
+  $app.innerHTML = `<section class="band hero"><div class="wrap"><h1>Log a new order</h1><p>Fill in what you have. When you save, the agents start straight away and ask you in the chat if anything is unclear.</p></div></section>
+  <section class="band"><div class="wrap"><form id="nf">${orderForm({})}<div class="row2"><button class="go" type="submit" id="createBtn">Save order and start</button><a href="#orders">Cancel</a></div></form></div></section>`;
+  document.getElementById("nf").onsubmit = async e => {
+    e.preventDefault();
+    if(!db){ toast("Saving isn't available in this view. Open the page on claude.ai while signed in.", true); return; }
+    const btn=document.getElementById("createBtn"); btn.disabled=true;
+    try{
+      const o = readForm({id:newId(), createdAt:new Date().toISOString(), steps:{log:"approved"}});
+      if(!o.title){ toast("Add a title or topic.", true); btn.disabled=false; return; }
+      if(o.status==="New") o.status="In progress";
+      await saveFilesFrom(o);
+      await saveOrder(o);
+      ORDERS.push(o);
+      AUTOSTART = o.id;
+      location.hash = "o-"+o.id;
+    }catch(err){ toast(err.message, true); btn.disabled=false; }
+  };
+}
+
+// ================= Order workspace (chat + steps) =================
+async function viewOrder(id){
+  const o = ORDERS.find(x=>x.id===id);
+  if(!o){ $app.innerHTML = `<section class="band"><div class="wrap empty"><h2>Order not found</h2><a href="#orders">Back to orders</a></div></section>`; return; }
+  if(CUR?.id !== id){ CUR = o; await loadOutputs(id); await loadChat(id); sel = PIPE.find(k=>(o.steps||{})[k]!=="approved") || "deliver"; }
+  CUR = o;
+  draw();
+  if(AUTOSTART===id){
+    AUTOSTART=null;
+    say(`Order logged for ${o.student||"your student"}${o.deadline?`, due ${fmtDate(o.deadline)}`:""}. I'm starting on the brief now.\n\nIf anything is unclear I'll ask you here. You can also type instructions at any time, such as "use only UK sources" or "make it more critical".`);
+    pipeline("analyse");
+  } else if(o.pipelineActive && !PIPE_ON){
+    const at = STEPS.find(s=>s.key===(PIPE.find(k=>(o.steps||{})[k]!=="approved")))?.name || "the next step";
+    if(!CHAT.length || !CHAT[CHAT.length-1].text.startsWith("I was interrupted")) say(`I was interrupted at ${at}, probably because the page was closed. Tap Continue to pick up where I left off.`, {buttons:[{label:"Continue", act:"continue"}]});
+  } else if(!CHAT.length){
+    say(`This order is open. Tell me what you'd like to do, or tap Start to run all the steps.`, {buttons:[{label:"Start", act:"continue"}]});
+  }
+}
+function stepState(k){ if(runningKey===k) return "running"; return (CUR.steps||{})[k] || (k==="log"?"approved":"todo"); }
+
+function draw(){
+  const o = CUR, tl = timeLeft(o.deadline);
+  const draftText = document.getElementById("chatIn")?.value || "";
+  $app.innerHTML = `
+  <section class="band hero"><div class="wrap">
+    <div class="row2"><h1 style="flex:1">${esc(o.title)}</h1><select id="status" style="max-width:180px">${STATUS.map(s=>`<option ${s===o.status?"selected":""}>${s}</option>`).join("")}</select></div>
+    <p>${esc([o.student, o.university, o.course, o.level, o.words?o.words+" words":"", o.referencing].filter(Boolean).join(" · "))} · <span class="pill ${tl.c}">${tl.t}</span></p>
+    <div class="steps" role="tablist" id="stepsBar"></div>
+  </div></section>
+  <section class="band"><div class="wrap work">
+    <aside class="chat" aria-label="Chat with your agent team">
+      <div class="chathead"><b>Agent team</b><label title="Stop after each step so you can check it before the next one"><input type="checkbox" id="reviewEach" ${o.reviewEach?"checked":""}> Pause after each step</label><label title="Ask me questions instead of deciding unclear points"><input type="checkbox" id="askFirst" ${o.askFirst?"checked":""}> Ask before deciding</label></div>
+      <div class="msgs" id="msgs" aria-live="polite"></div>
+      <div class="working hidden" id="working"><span class="dot"></span><span id="workingText"></span><span class="sp"></span><button id="stopBtn" class="warn" style="min-height:34px;font-size:14px">Stop</button></div>
+      <form class="composer" id="composer"><textarea id="chatIn" rows="2" placeholder="Answer a question or give an instruction…"></textarea><button class="go" id="sendBtn">Send</button></form>
+    </aside>
+    <div class="panel" id="panel"></div>
+  </div></section>`;
+  document.getElementById("chatIn").value = draftText;
+  document.getElementById("status").onchange = async e => { o.status=e.target.value; await saveOrder(o); toast("Status saved"); };
+  document.getElementById("reviewEach").onchange = async e => { o.reviewEach=e.target.checked; await saveOrder(o); toast(o.reviewEach?"I'll pause after each step for you to check it.":"I'll run all steps without stopping."); };
+  document.getElementById("askFirst").onchange = async e => { o.askFirst=e.target.checked; await saveOrder(o); toast(o.askFirst?"I'll ask you about unclear points before deciding.":"I'll decide unclear points myself and tell you what I chose."); };
+  document.getElementById("composer").onsubmit = e => { e.preventDefault(); const el=document.getElementById("chatIn"); const t=el.value.trim(); if(!t) return; el.value=""; onUserMessage(t); };
+  document.getElementById("chatIn").onkeydown = e => { if(e.key==="Enter" && !e.shiftKey){ e.preventDefault(); document.getElementById("composer").requestSubmit(); } };
+  document.getElementById("stopBtn").onclick = () => { PIPE_STOP = true; runCtl?.abort(); };
+  updateBar(); renderChat(); drawPanel(); updateWorking();
+}
+function updateBar(){
+  const bar = document.getElementById("stepsBar"); if(!bar) return;
+  bar.innerHTML = STEPS.map((s,i)=>{ const st=stepState(s.key); return `<button role="tab" data-k="${s.key}" class="${s.key===sel?"on":""} ${st}"><b>${i+1}. ${LABEL[st]}</b>${s.name}</button>`; }).join("");
+  bar.querySelectorAll("button").forEach(b=>b.onclick=()=>{ sel=b.dataset.k; editing=false; updateBar(); drawPanel(); });
+}
+function refresh(){ if(CUR && location.hash==="#o-"+CUR.id){ updateBar(); drawPanel(); updateWorking(); } }
+
+// ---------- chat ----------
+async function loadChat(id){ CHAT=[]; try{ const s=await db.doc(`orders/${id}/chat/main`).get(); if(s.exists) CHAT=[...(s.data().messages||[])]; }catch{} }
+function persistChat(){ const id=CUR.id, msgs=JSON.parse(JSON.stringify(CHAT.slice(-250))); chatSave = chatSave.then(()=>db.doc(`orders/${id}/chat/main`).set({messages:msgs})).catch(()=>{}); }
+function push(m){ CHAT.push({...m, at:new Date().toISOString()}); persistChat(); renderChat(); }
+function say(text, opts={}){ push({role:"agent", text, buttons:opts.buttons||[]}); }
+function renderChat(){
+  const box = document.getElementById("msgs"); if(!box) return;
+  const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+  box.innerHTML = CHAT.map((m,i)=>`<div class="msg ${m.role==="you"?"you":m.role==="sys"?"sys":""}">${esc(m.text)}${(m.buttons||[]).length?`<div class="btns">${m.buttons.map(b=>`<button data-act="${esc(b.act)}" ${i<CHAT.length-6&&!["download","report"].includes(b.act)&&!b.act.startsWith("view:")?"disabled":""}>${esc(b.label)}</button>`).join("")}</div>`:""}<time>${new Date(m.at).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}</time></div>`).join("")
+    + (thinking?`<div class="msg sys">Thinking…</div>`:"");
+  box.querySelectorAll("button[data-act]").forEach(b=>b.onclick=()=>chatAction(b.dataset.act));
+  if(atBottom || CHAT[CHAT.length-1]?.role!=="you") box.scrollTop = box.scrollHeight;
+}
+function updateWorking(){
+  const w = document.getElementById("working"); if(!w) return;
+  const on = !!runningKey; w.classList.toggle("hidden", !on);
+  const send = document.getElementById("sendBtn"); if(send) send.disabled = thinking;
+  if(on){ const t=document.getElementById("workingText"); const el=Math.floor((Date.now()-live.start)/1000); t.textContent = `${STEPS.find(s=>s.key===runningKey).name}… ${Math.floor(el/60)}m ${el%60}s. Keep this tab open.`; }
+}
+setInterval(updateWorking, 1000);
+
+async function chatAction(act){
+  const o = CUR;
+  if(act==="continue") return startFrom(o.pending?.resume || PIPE.find(k=>(o.steps||{})[k]!=="approved"));
+  if(act==="defaults"){
+    if(o.pending?.type!=="questions"){ toast("Those questions were already answered."); return; }
+    const qs = o.pending.qs||[];
+    push({role:"you", text:"Use your suggested answers."});
+    o.clarifications = (o.clarifications?o.clarifications+"\n":"") + qs.map(q=>`- ${q.question} → ${q.suggestedAnswer}`).join("\n");
+    o.clarifiedAt = new Date().toISOString(); await saveOrder(o);
+    say("Going with those. Carrying on now.");
+    return startFrom(o.pending.resume);
+  }
+  if(act.startsWith("view:")){ sel = act.slice(5); editing=false; updateBar(); drawPanel(); document.getElementById("panel").scrollIntoView({behavior:"smooth", block:"start"}); return; }
+  if(act.startsWith("redo:")) return startFrom(act.slice(5));
+  if(act==="download") return saveDoc(OUT.verify?.text, true);
+  if(act==="report") return saveDoc(reportMd(), false, " - quality report");
+}
+function startFrom(k){ if(!k){ say("Everything is already done. Tap Download, or tell me what to change."); return; } if(PIPE_ON||runningKey){ toast("I'm already working on it."); return; } pipeline(k); }
+
+async function onUserMessage(text){
+  const o = CUR;
+  push({role:"you", text});
+  if(PIPE_ON || runningKey){
+    o.notesForAgents = (o.notesForAgents?o.notesForAgents+"\n":"") + "- " + text; await saveOrder(o);
+    say("Noted. I'll apply that from the next step. If it changes work that's already done, I'll redo that part at the end if you ask.");
+    return;
+  }
+  if(o.pending?.type==="questions"){
+    const qs = o.pending.qs||[];
+    o.clarifications = (o.clarifications?o.clarifications+"\n":"") + `Questions asked:\n${qs.map((q,i)=>`${i+1}. ${q.question} (suggested: ${q.suggestedAnswer})`).join("\n")}\nWriter's answer: ${text}`;
+    o.clarifiedAt = new Date().toISOString(); await saveOrder(o);
+    say("Thanks, that's clear. Carrying on now. For anything you didn't answer I'll use my suggestion.");
+    return startFrom(o.pending.resume);
+  }
+  thinking = true; renderChat(); updateWorking();
+  try{
+    const latest = OUT.verify?.text ? "verify" : OUT.distinction?.text ? "distinction" : OUT.draft?.text ? "draft" : "";
+    const {value:d} = await askJson(`You are the project assistant for one assignment order, chatting with the lead writer. You coordinate a team of agents that run in this order: analyse (requirements), research (web sources), draft, distinction (marker check and improvement), verify (final reference verification and corrections). Decide how to respond to the writer's latest message.
+
+${orderCtx(o)}
+<progress>
+${PIPE.map(k=>`${k}: ${(o.steps||{})[k]==="approved"?"done":"not done"}${OUT[k]?.stale?" (out of date)":""}`).join("\n")}
+Paused waiting for: ${o.pending?.type||"nothing"}
+Central question: ${OUT.analyse?.data?.centralQuestion||"-"}
+Sources found: ${OUT.research?.data?.sources?.length||0}
+Latest document word count: ${latest?words(OUT[latest].text):"-"} (target ${OUT.analyse?.data?.wordCount||o.words||"-"})
+Last verification summary: ${OUT.verify?.data?.summary||"-"}
+</progress>
+<recent_chat>
+${CHAT.slice(-12,-1).map(m=>`${m.role==="you"?"Writer":"You"}: ${m.text}`).join("\n")}
+</recent_chat>
+<message>
+${text}
+</message>
+
+Return ONLY JSON:
+{"reply": string,            // short, plain and friendly; say what you are about to do
+ "action": "none" | "continue" | "rerun" | "revise",
+ "step": "analyse" | "research" | "draft" | "distinction" | "verify" | "",
+ "instructions": string,     // for rerun or revise: exactly what to change
+ "rememberNote": string}     // a lasting preference for all later work on this order, or ""
+Choose:
+- "continue": carry on from the first unfinished step.
+- "rerun": redo "step" with "instructions"; every later step then runs again automatically. Pick the earliest step the change truly needs (new or different sources → research; structure, argument or tone across the whole piece → draft).
+- "revise": a targeted change to the latest document (a paragraph, the conclusion, wording, a few citations) that does not need new research or a full redraft. Fastest option; prefer it for small changes once a document exists.
+- "none": just answer a question.`, {tier:"default"});
+    thinking = false;
+    if(d.rememberNote){ o.notesForAgents = (o.notesForAgents?o.notesForAgents+"\n":"") + "- " + d.rememberNote; await saveOrder(o); }
+    say(d.reply || "OK.");
+    if(d.action==="continue") return startFrom(o.pending?.resume || PIPE.find(k=>(o.steps||{})[k]!=="approved"));
+    if(d.action==="rerun" && PIPE.includes(d.step)) return pipeline(d.step, {[d.step]: d.instructions||text});
+    if(d.action==="revise"){ if(!latest){ return pipeline(PIPE.find(k=>(o.steps||{})[k]!=="approved")||"draft", {}); } return revise(latest, d.instructions||text); }
+  }catch(e){ thinking=false; say("Sorry, I couldn't process that: "+e.message); }
+  finally{ thinking=false; renderChat(); updateWorking(); }
+}
+
+// Small targeted change to the latest document, without rerunning the pipeline.
+async function revise(k, instructions){
+  const o = CUR; runningKey = k; runCtl = new AbortController(); live.log=[]; live.start=Date.now(); refresh();
+  try{
+    logLine("Making your change…");
+    const {value:fix} = await askJson(`Make this change to the document, and nothing else: ${instructions}
+
+${STYLE}
+${orderCtx(o)}
+<sources>
+${sourceList()}
+</sources>
+<document>
+${OUT[k].text}
+</document>
+Return ONLY JSON: {"edits": [{"find": string, "replace": string}], "summary": string}
+"find" must be copied exactly from the document and be unique. Replace whole sentences or paragraphs where needed. If you add or remove citations, also edit the reference list so it stays consistent. Cite only the source list.`);
+    let text = OUT[k].text, n = 0, miss = 0;
+    for(const e of fix.edits||[]){ if(e.find && text.includes(e.find)){ text=text.replace(e.find, e.replace??""); n++; } else miss++; }
+    OUT[k] = {...OUT[k], text, edited:true, data:{...(OUT[k].data||{}), words:words(text)}};
+    await outRef(o.id,k).set(JSON.parse(JSON.stringify(OUT[k])));
+    say(`${fix.summary||"Done."} (${n} change${n===1?"":"s"} made${miss?`, ${miss} couldn't be placed, so check the text`:""}; now ${words(text)} words.)`, {buttons:[{label:"View document", act:"view:"+k}, ...(k==="verify"?[{label:"Download Word file", act:"download"}]:[])]});
+  }catch(e){ say("I couldn't make that change: "+e.message); }
+  finally{ runningKey=null; runCtl=null; refresh(); }
+}
+
+function stepSummary(k){
+  const d = OUT[k]?.data || {};
+  if(k==="analyse") return `I've read the brief and documents.${d.topicChoice?.chosen?`\n\nThe brief leaves the topic open, so I compared ${(d.topicChoice.candidates||[]).length} options and chose: ${d.topicChoice.chosen}\nWhy: ${d.topicChoice.why}\nOthers considered: ${(d.topicChoice.candidates||[]).filter(c=>c.topic!==d.topicChoice.chosen).map(c=>`${c.topic} (${c.score}/10)`).join("; ")}\nTo use a different topic, tell me in the chat and I'll redo it.`:""}\n\nCentral question: ${d.centralQuestion}\n${(d.markingCriteria||[]).length} marking criteria, ${(d.taskBreakdown||[]).length} tasks, ${(d.checklist||[]).length} checklist items. ${d.wordCount||"?"} words, ${d.referencingStyle||"?"}.${(d.decisions||[]).length?`\n\nDecisions I made:\n${d.decisions.map(x=>`- ${x.issue}: ${x.decision}`).join("\n")}`:(d.ambiguities||[]).length?`\n\nAssumptions I made: ${d.ambiguities.join("; ")}`:""}${(d.questionsForWriter||[]).length&&!CUR.askFirst?`\n${d.questionsForWriter.map(q=>`- ${q.question}: ${q.suggestedAnswer}`).join("\n")}`:""}\n\nTell me if you want any of these changed.`;
+  if(k==="research"){ const s=d.sources||[]; return `Research done: ${s.length} credible sources (target ${d.target}), ${s.filter(x=>x.linkSeen).length} links confirmed in search results.${s.length<d.target*0.6?" That's fewer than I'd like. Tell me if you want me to search more widely.":""} Writing the draft next.`; }
+  if(k==="draft") return `First draft done: ${d.words} words in ${d.outline?.sections?.length||"?"} sections (target ${OUT.analyse?.data?.wordCount||CUR.words||"?"}). Now checking it against distinction criteria.`;
+  if(k==="distinction"){ const r=d.report||{}; return `The draft scored ${r.currentScore} (${r.predictedBand}). I fixed ${(r.gaps||[]).length} gaps to push it towards a distinction. Now ${d.words} words. Verifying every reference next.`; }
+  if(k==="verify"){ const refs=d.references||[], c=st=>refs.filter(r=>r.status===st).length; return `Final check done: ${d.words} words (limit ${d.limit||"?"}).${(d.placeholders||[]).length?` Warning: ${d.placeholders.length} gap(s) still need your input: ${d.placeholders.slice(0,6).join(", ")}.`:" No placeholders."} References: ${c("verified")} verified, ${c("details wrong")} corrected, ${c("not found")} not found and removed. ${(d.edits||[]).length-(d.failed||[]).length} small corrections made.${(d.failed||[]).length?` ${d.failed.length} correction(s) couldn't be placed automatically; they're listed in Final verification.`:""}${(d.checklist||[]).filter(x=>!x.met).length?`\n\nStill not met: ${(d.checklist||[]).filter(x=>!x.met).map(x=>x.item).join("; ")}`:""}`; }
+  return "";
+}
+
+async function pipeline(from, extras={}){
+  if(PIPE_ON || runningKey) return;
+  const o = CUR; PIPE_ON = true; PIPE_STOP = false;
+  o.pending = null; o.pipelineActive = true; await saveOrder(o);
+  try{
+    for(const k of PIPE.slice(Math.max(0, PIPE.indexOf(from)))){
+      if(PIPE_STOP){ say("Stopped. Tap Continue when you want me to carry on.", {buttons:[{label:"Continue", act:"continue"}]}); return; }
+      const ok = await runStep(k, extras[k]||"");
+      if(!ok){ if(!PIPE_STOP) say(`The ${STEPS.find(s=>s.key===k).name} step hit a problem: ${OUT[k]?.error||"unknown error"}. Tap Continue to try again.`, {buttons:[{label:"Continue", act:"continue"}]}); else say("Stopped. Tap Continue when you want me to carry on.", {buttons:[{label:"Continue", act:"continue"}]}); return; }
+      (o.steps ||= {})[k] = "approved"; await saveOrder(o);
+      const ad = OUT.analyse.data||{};
+      const qs = k==="analyse" ? (ad.questionsForWriter||[]).filter(q=>q?.question) : [];
+      if(qs.length && !o.clarifiedAt && !o.askFirst){
+        o.clarifications = (o.clarifications?o.clarifications+"\n":"") + qs.map(q=>`- ${q.question} → decided: ${q.suggestedAnswer}`).join("\n");
+        o.clarifiedAt = new Date().toISOString(); await saveOrder(o);
+      }
+      if(qs.length && !o.clarifiedAt){
+        say(stepSummary(k), {buttons:[{label:"View requirements", act:"view:analyse"}]});
+        o.pending = {type:"questions", resume:"research", qs}; await saveOrder(o);
+        say(`Before I start the research, I need to check ${qs.length===1?"one thing":qs.length+" things"}:\n\n${qs.map((q,i)=>`${i+1}. ${q.question}\n   Why it matters: ${q.why}\n   My suggestion: ${q.suggestedAnswer}`).join("\n\n")}\n\nReply in one message (for example "1. yes 2. APA"), or tap the button to use my suggestions.`, {buttons:[{label:"Use your suggestions", act:"defaults"}]});
+        return;
+      }
+      const nx = PIPE[PIPE.indexOf(k)+1];
+      if(o.reviewEach && nx){
+        o.pending = {type:"review", resume:nx}; await saveOrder(o);
+        say(stepSummary(k).replace(/ (Writing|Now checking|Verifying)[^.]*\.$/,"") + `\n\nPaused so you can check it. Tap Continue, or tell me what to change.`, {buttons:[{label:"View", act:"view:"+k},{label:"Continue", act:"continue"}]});
+        return;
+      }
+      say(stepSummary(k), {buttons:[{label:"View", act:"view:"+k}]});
+    }
+    o.status = "Ready"; o.steps.deliver = o.steps.deliver==="approved" ? "approved" : "review"; await saveOrder(o);
+    say(`All done: ${words(OUT.verify.text)} words, references verified. Download the Word file below, or tell me anything you want changed.`, {buttons:[{label:"Download Word file", act:"download"},{label:"Quality report", act:"report"},{label:"View final", act:"view:verify"}]});
+  } finally {
+    PIPE_ON = false; o.pipelineActive = false; await saveOrder(o); refresh();
+  }
+}
+
+function drawPanel(){
+  const p = document.getElementById("panel"); if(!p) return;
+  const k = sel, o = CUR, st = stepState(k), step = STEPS.find(s=>s.key===k);
+  if(k==="log"){
+    p.innerHTML = `<h2>1. Order log</h2><form id="ef">${orderForm(o)}<div class="row2"><button class="go">Save changes</button><span class="sp"></span><button type="button" class="warn" id="del">Delete order</button></div></form>`;
+    document.getElementById("ef").onsubmit = async e => { e.preventDefault(); try{ readForm(o); await saveFilesFrom(o); await saveOrder(o); toast("Order saved"); draw(); }catch(err){ toast(err.message,true); } };
+    document.getElementById("del").onclick = async () => { if(!(await confirmBox(`Delete "${o.title}" and all its work? This can't be undone.`))) return; for(const s of STEPS) await outRef(o.id,s.key).delete(); await db.doc(`orders/${o.id}/chat/main`).delete(); const fs=await db.collection(`orders/${o.id}/files`).get(); for(const d of fs.docs) await db.doc(`orders/${o.id}/files/${d.id}`).delete(); await oRef(o.id).delete(); ORDERS=ORDERS.filter(x=>x.id!==o.id); CUR=null; location.hash="orders"; };
+    return;
+  }
+  if(k==="deliver") return drawDeliver(p);
+  const out = OUT[k], mine = runningKey===k, busy = !!runningKey || PIPE_ON;
+  const desc = {
+    analyse:"Reads the brief, rubric and every document critically: each task, the marking criteria, what a distinction looks like, expected theories, pitfalls and a delivery checklist. Chooses the topic if the brief leaves it open, and decides unclear or conflicting points itself, listing each decision and what it is based on.",
+    research:`Several research agents search the web in parallel for credible academic sources: about ${targetSources(OUT.analyse?.data?.wordCount||o.words)} for this word count. Each link is checked against what search actually returned.`,
+    draft:"An outline architect plans the structure and word budget, then section writers draft in parallel, citing only the researched sources. A reference list is built from what is cited.",
+    distinction:"A senior-marker agent grades the draft against the criteria and lists every gap between it and a distinction. Section agents then apply the fixes.",
+    verify:"Every reference is searched online to confirm it exists and its details and link are right. Citations are cross-checked against the list, and only the necessary corrections are made.",
+  }[k];
+  p.innerHTML = `
+    <div class="row2"><h2 style="margin:0">${STEPS.findIndex(s=>s.key===k)+1}. ${step.name}</h2><span class="pill">${LABEL[st]}</span>${out?.edited?'<span class="pill">Edited</span>':""}${out?.stale?'<span class="pill warn">Out of date</span>':""}</div>
+    <p class="muted" style="margin:0;max-width:75ch">${desc}</p>
+    ${out?.error&&!mine?`<div class="note hot">${esc(out.error)}</div>`:""}
+    <div class="row2">
+      ${out?.text&&!mine?`<button id="edit">${editing?"Cancel edit":"Edit"}</button>`:""}
+      ${!mine?`<button id="redo" ${busy?"disabled":""}>${out?.text?"Redo from this step":"Run from this step"}</button>`:""}
+    </div>
+    <pre class="log ${mine||(live.log.length&&runningKey===k)?"":"hidden"}" id="log">${esc(live.log.join("\n"))}</pre>
+    <div id="out"></div>`;
+  if(!mine) renderOutput(k, document.getElementById("out"));
+  document.getElementById("edit")?.addEventListener("click", ()=>{ editing=!editing; drawPanel(); });
+  document.getElementById("redo")?.addEventListener("click", async ()=>{ if(out?.text && !(await confirmBox(`Redo ${step.name} and every step after it?`))) return; push({role:"you", text:`Redo from ${step.name}.`}); pipeline(k); });
+}
+
+function logLine(m){ const line = `${new Date().toLocaleTimeString()}  ${m}`; live.log.push(line); const el=document.getElementById("log"); if(el && sel===runningKey){ el.classList.remove("hidden"); el.textContent=live.log.join("\n"); el.scrollTop=el.scrollHeight; } }
+
+async function runStep(k, extra=""){
+  if(runningKey) return false;
+  const o = CUR;
+  runningKey = k; runCtl = new AbortController(); live.log = []; live.start = Date.now(); CUR_EXTRA = extra;
+  sel = k; editing = false; refresh();
+  let ok = false;
+  try{
+    if(k==="analyse") await loadFiles(o);
+    logLine(`${STEPS.find(s=>s.key===k).name} started.`);
+    const res = await RUN[k](o);
+    OUT[k] = {text:res.text, data:res.data, extra, at:new Date().toISOString(), log:live.log.slice(-60)};
+    await outRef(o.id,k).set(JSON.parse(JSON.stringify(OUT[k])));
+    (o.steps ||= {})[k] = "review";
+    for(const s of STEPS.slice(STEPS.findIndex(s=>s.key===k)+1)) if(OUT[s.key] && !OUT[s.key].stale){ OUT[s.key].stale=true; await outRef(o.id,s.key).update({stale:true}); }
+    if(o.status==="New") o.status="In progress";
+    await saveOrder(o);
+    logLine("Finished.");
+    ok = true;
+  }catch(err){
+    const msg = runCtl.signal.aborted ? "Stopped." : err.message;
+    logLine("Error: "+msg);
+    OUT[k] = {...(OUT[k]||{}), error: runCtl.signal.aborted ? "" : msg};
+  }finally{
+    runningKey=null; runCtl=null; CUR_EXTRA="";
+    refresh();
+  }
+  return ok;
+}
+
+// ================= output views =================
+const ul = a => (a&&a.length) ? `<ul>${a.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>` : '<span class="muted">—</span>';
+function renderOutput(k, el){
+  const out = OUT[k];
+  if(!out?.text){ el.innerHTML = `<div class="empty">Nothing here yet. The agents fill this in as they work.</div>`; return; }
+  if(editing){
+    const isJson = k==="analyse";
+    el.innerHTML = `<p class="small muted">${isJson?"Structured data (JSON). Keep the format valid.":"Markdown: # headings, **bold**, *italic*, blank line between paragraphs."}</p><textarea id="editor" style="min-height:60vh;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace">${esc(out.text)}</textarea><div class="row2"><button class="go" id="saveEdit">Save edits</button></div>`;
+    document.getElementById("saveEdit").onclick = async () => {
+      const v = document.getElementById("editor").value;
+      try{
+        if(isJson){ OUT[k].data = JSON.parse(v); OUT[k].text = JSON.stringify(OUT[k].data,null,2); } else { OUT[k].text = v; if(OUT[k].data) OUT[k].data.words = words(v); }
+        OUT[k].edited = true; await outRef(CUR.id,k).set(JSON.parse(JSON.stringify(OUT[k])));
+        const later = PIPE.slice(PIPE.indexOf(k)+1).filter(x=>OUT[x]?.text);
+        for(const x of later){ OUT[x].stale=true; await outRef(CUR.id,x).update({stale:true}); }
+        editing=false; toast("Edits saved"); drawPanel();
+        say(`You edited ${STEPS.find(s=>s.key===k).name}.${later.length?" The later steps were based on the old version. Want me to redo them with your changes?":""}`, later.length?{buttons:[{label:"Redo later steps", act:"redo:"+later[0]}]}:{});
+      }catch(e){ toast("Could not save: "+e.message, true); }
+    };
+    return;
+  }
+  const d = out.data || {};
+  let html = "";
+  if(k==="analyse"){
+    html = `<div class="note"><b>Central question:</b> ${esc(d.centralQuestion)}</div>
+    ${d.topicChoice?.chosen?`<h3>Topic chosen by the agents</h3><div class="note"><b>${esc(d.topicChoice.chosen)}</b><br>${esc(d.topicChoice.why)}</div><div class="scroll"><table class="stack"><thead><tr><th>Option</th><th>Score</th><th>Fit</th><th>Evidence base</th><th>Feasibility</th><th>Risks</th></tr></thead><tbody>${(d.topicChoice.candidates||[]).map(c=>`<tr><td>${esc(c.topic)}</td><td>${esc(c.score)}/10</td><td class="small">${esc(c.fit)}</td><td class="small">${esc(c.evidenceBase)}</td><td class="small">${esc(c.feasibility)}</td><td class="small">${esc(c.risks)}</td></tr>`).join("")}</tbody></table></div>`:""}
+    <dl class="kv"><dt>Working title</dt><dd>${esc(d.title)}</dd><dt>Type</dt><dd>${esc(d.assignmentType)}</dd><dt>Level</dt><dd>${esc(d.academicLevel)}</dd><dt>Word count</dt><dd>${esc(d.wordCount)}</dd><dt>Referencing</dt><dd>${esc(d.referencingStyle)}</dd></dl>
+    <h3>Tasks the student must complete</h3>${ul(d.taskBreakdown)}
+    <h3>Marking criteria</h3><div class="scroll"><table class="stack"><thead><tr><th>Criterion</th><th>Weight</th><th>Distinction looks like</th></tr></thead><tbody>${(d.markingCriteria||[]).map(c=>`<tr><td>${esc(c.criterion)}</td><td>${esc(c.weight)}</td><td>${esc(c.distinctionLooksLike)}</td></tr>`).join("")}</tbody></table></div>
+    <div class="grid"><div><h3>Learning outcomes</h3>${ul(d.learningOutcomes)}</div><div><h3>Required elements</h3>${ul(d.requiredElements)}</div><div><h3>Constraints</h3>${ul(d.constraints)}</div><div><h3>Theories / models expected</h3>${ul(d.theoriesOrModelsExpected)}</div><div><h3>Research questions</h3>${ul(d.researchQuestions)}</div><div><h3>Pitfalls that lose marks</h3>${ul(d.commonPitfalls)}</div></div>
+    <h3>Delivery checklist</h3>${ul(d.checklist)}
+    ${(d.decisions||[]).length?`<h3>Decisions the agents made</h3><div class="scroll"><table class="stack"><thead><tr><th>Issue</th><th>Decision</th><th>Based on</th></tr></thead><tbody>${d.decisions.map(x=>`<tr><td class="small">${esc(x.issue)}</td><td>${esc(x.decision)}</td><td class="small">${esc(x.basis)}</td></tr>`).join("")}</tbody></table></div>`:""}
+    ${(d.ambiguities||[]).length?`<div class="note"><b>Assumptions made:</b>${ul(d.ambiguities)}</div>`:""}`;
+    el.innerHTML = html; return;
+  }
+  if(k==="research"){
+    const s = d.sources||[];
+    el.innerHTML = `<div class="row2"><h3 style="margin:0">${s.length} sources</h3><span class="pill">target ${esc(d.target)}</span><span class="pill ok">${s.filter(x=>x.linkSeen).length} links confirmed in search</span></div>
+    <div class="scroll"><table class="stack"><thead><tr><th>#</th><th>Source</th><th>Type</th><th>Use for</th><th>Link</th></tr></thead><tbody>${s.map(x=>`<tr><td>${esc(x.id)}</td><td><b>${esc(x.authors)}</b> (${esc(x.year)}). ${esc(x.title)}. <i>${esc(x.publisher)}</i>${x.doi?` doi:${esc(x.doi)}`:""}</td><td>${esc(x.type)}</td><td class="small">${esc(x.useFor)}</td><td>${safeUrl(x.url)?`<a href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener">Open</a> ${x.linkSeen?'<span class="pill ok">seen</span>':'<span class="pill warn">check</span>'}`:'<span class="pill warn">no link</span>'}</td></tr>`).join("")}</tbody></table></div>
+    <p class="small muted">"Seen" means the link appeared in the agent's search results. Open a few to check before approving. Writers may cite only these sources.</p>
+    <h3>Research notes</h3><div class="docwrap"><div id="md"></div></div>`;
+    mdInto(document.getElementById("md"), out.text); return;
+  }
+  if(k==="distinction"){
+    const r = d.report||{};
+    html = `<div class="row2" style="align-items:flex-end;gap:24px"><div><div class="score">${esc(r.currentScore)}</div><div class="muted small">Draft mark before improvements</div></div><div><b>${esc(r.predictedBand)}</b><div class="small muted">${esc(r.summary)}</div></div></div>
+    <h3>Criteria</h3>${(r.criteria||[]).map(c=>`<div style="margin:8px 0"><div class="row2"><b>${esc(c.criterion)}</b><span class="sp"></span>${esc(c.score)}</div><div class="meter"><i style="width:${Math.min(100,Number(c.score)||0)}%"></i></div><div class="small muted">${esc(c.comment)}</div></div>`).join("")}
+    <h3>Gaps fixed by the improvement agents (${(r.gaps||[]).length})</h3>${(r.gaps||[]).map(g=>`<div class="card ${esc(g.priority)}"><b>${esc(g.section)}</b> <span class="pill">${esc(g.priority)}</span><div>${esc(g.problem)}</div><div class="small"><b>Fix:</b> ${esc(g.fix)}</div></div>`).join("")}
+    <h3>Checklist</h3><ul>${(r.checklist||[]).map(c=>`<li>${c.met?"Met":"<b>Not met</b>"}: ${esc(c.item)} <span class="muted small">${esc(c.note)}</span></li>`).join("")}</ul>
+    <h3>Improved version <span class="pill">${esc(d.words)} words</span></h3>`;
+  }
+  if(k==="verify"){
+    const refs = d.references||[];
+    const cnt = s => refs.filter(r=>r.status===s).length;
+    html = `<div class="row2"><span class="pill ok">${cnt("verified")} verified</span><span class="pill warn">${cnt("details wrong")} corrected</span><span class="pill hot">${cnt("not found")} not found</span><span class="pill">${(d.edits||[]).length-(d.failed||[]).length} corrections applied</span><span class="pill">${esc(d.words)} words</span></div>
+    <p>${esc(d.summary)}</p>
+    <h3>Reference check</h3><div class="scroll"><table class="stack"><thead><tr><th>Status</th><th>Reference</th><th>Problem</th><th>Link</th></tr></thead><tbody>${refs.map(r=>`<tr><td><span class="pill ${r.status==="verified"?"ok":r.status==="not found"?"hot":"warn"}">${esc(r.status)}</span></td><td class="small">${esc(r.correctedReference||r.reference)}</td><td class="small">${esc(r.problem)}</td><td>${safeUrl(r.url)?`<a href="${esc(safeUrl(r.url))}" target="_blank" rel="noopener">Open</a>`:"—"}</td></tr>`).join("")}</tbody></table></div>
+    <h3>Corrections made</h3>${(d.edits||[]).length?`<div class="scroll"><table class="stack"><thead><tr><th>Was</th><th>Now</th><th>Why</th></tr></thead><tbody>${d.edits.map(e=>`<tr><td class="small">${esc(e.find)}</td><td class="small">${esc(e.replace)}</td><td class="small">${esc(e.reason)}${(d.failed||[]).includes(e)?' <span class="pill warn">not applied</span>':""}</td></tr>`).join("")}</tbody></table></div>`:'<p class="muted">None needed.</p>'}
+    ${(d.failed||[]).length?`<div class="note hot">${d.failed.length} correction(s) could not be matched in the text. Apply them yourself with Edit.</div>`:""}
+    <h3>Final checklist</h3><ul>${(d.checklist||[]).map(c=>`<li>${c.met?"Met":"<b>Not met</b>"}: ${esc(c.item)} <span class="muted small">${esc(c.note)}</span></li>`).join("")}</ul>
+    <h3>Final document</h3>`;
+  }
+  if(k==="draft") html = `<div class="row2"><span class="pill">${esc(d.words||words(out.text))} words</span><span class="pill">target ${esc(OUT.analyse?.data?.wordCount||CUR.words||"?")}</span><span class="pill">${esc(d.outline?.sections?.length||"?")} sections</span></div>${d.outline?.thesis?`<div class="note"><b>Thesis:</b> ${esc(d.outline.thesis)}</div>`:""}`;
+  el.innerHTML = html + `<div class="docwrap"><div id="md"></div></div>`;
+  mdInto(document.getElementById("md"), out.text);
+}
+
+// ================= Word export (step 7) =================
+function runsOf(t){ const D=window.docx, out=[]; const re=/(\*\*[^*]+\*\*|\*[^*]+\*|_[^_]+_)/g; let last=0; for(const m of t.matchAll(re)){ if(m.index>last) out.push(new D.TextRun(t.slice(last,m.index))); const s=m[0]; out.push(s.startsWith("**")?new D.TextRun({text:s.slice(2,-2),bold:true}):new D.TextRun({text:s.slice(1,-1),italics:true})); last=m.index+s.length; } if(last<t.length) out.push(new D.TextRun(t.slice(last))); return out; }
+async function toDocx(md, {font="Arial", size=12, spacing=1.5, cover=null}={}){
+  const D = window.docx; if(!D) throw new Error("The Word library didn't load. Reload the page.");
+  const kids = [];
+  if(cover){ kids.push(new D.Paragraph({alignment:D.AlignmentType.CENTER, spacing:{before:2400,after:400}, children:[new D.TextRun({text:cover.title,bold:true,size:36})]})); for(const l of cover.lines.filter(Boolean)) kids.push(new D.Paragraph({alignment:D.AlignmentType.CENTER, spacing:{after:120}, children:[new D.TextRun({text:l,size:24})]})); kids.push(new D.Paragraph({children:[new D.PageBreak()]})); }
+  let refs=false;
+  for(const raw of md.replace(/\r/g,"").split(/\n{2,}|\n(?=#|[-*] |\d+\. )/)){
+    const b = raw.trim(); if(!b) continue;
+    const h = b.match(/^(#{1,4})\s+(.*)$/);
+    if(h){ const lv=h[1].length; refs=/^(references|reference list|bibliography|works cited)$/i.test(h[2].trim()); kids.push(new D.Paragraph({heading:[D.HeadingLevel.TITLE,D.HeadingLevel.HEADING_1,D.HeadingLevel.HEADING_2,D.HeadingLevel.HEADING_3][lv-1], alignment: lv===1?D.AlignmentType.CENTER:D.AlignmentType.LEFT, pageBreakBefore: refs, children:runsOf(h[2])})); continue; }
+    const bl=b.match(/^[-*]\s+([\s\S]*)$/), nm=b.match(/^\d+\.\s+([\s\S]*)$/);
+    kids.push(new D.Paragraph({children:runsOf((bl?.[1]||nm?.[1]||b).replace(/\n/g," ")), bullet: bl?{level:0}:undefined, indent: refs?{left:720,hanging:720}:undefined, alignment: refs?D.AlignmentType.LEFT:D.AlignmentType.JUSTIFIED, spacing:{line:Math.round(240*spacing), after:160}}));
+  }
+  const doc = new D.Document({creator:"Assignment Studio", title:cover?.title||"Assignment",
+    styles:{default:{document:{run:{font, size:size*2}}}},
+    sections:[{properties:{page:{margin:{top:1440,bottom:1440,left:1440,right:1440}}}, footers:{default:new D.Footer({children:[new D.Paragraph({alignment:D.AlignmentType.CENTER, children:[new D.TextRun({children:[D.PageNumber.CURRENT]})]})]})}, children:kids}]});
+  return await D.Packer.toBlob(doc);
+}
+function reportMd(){
+  const v = OUT.verify?.data||{}, r = OUT.distinction?.data?.report||{};
+  return `# Quality and reference report: ${CUR.title}\n\n## Summary\n\n${v.summary||""}\n\nDistinction check mark before improvements: ${r.currentScore??"—"} (${r.predictedBand||"—"}). Final word count: ${v.words||"—"}.\n\n## Reference verification\n\n${(v.references||[]).map(x=>`- **${x.status}**: ${x.correctedReference||x.reference}${x.problem?` (${x.problem})`:""}${x.url?` ${x.url}`:""}`).join("\n")}\n\n## Corrections made\n\n${(v.edits||[]).map(e=>`- ${e.reason}: "${e.find}" → "${e.replace}"`).join("\n")||"None."}\n\n## Final checklist\n\n${(v.checklist||[]).map(c=>`- ${c.met?"Met":"NOT MET"}: ${c.item}${c.note?` (${c.note})`:""}`).join("\n")}`;
+}
+// Build and offer a Word file. Called straight from a click so the browser allows the download.
+async function saveDoc(md, withCover, suffix=""){
+  const o = CUR;
+  if(!md){ toast("There's no final document yet.", true); return; }
+  if(!downloads){ toast("Downloads work when this page is open on claude.ai.", true); return; }
+  const ex = o.exportPrefs||{};
+  const name = ((o.title||"assignment").replace(/[^\w\- ]+/g,"").trim().slice(0,60)||"assignment") + suffix + ".docx";
+  try{
+    const blob = await toDocx(md, {font:ex.font||"Arial", size:Number(ex.size)||12, spacing:Number(ex.spacing)||1.5, cover: withCover && ex.cover==="yes" ? {title:o.title, lines:[o.course, o.university, `Word count: ${words(md)}`]} : null});
+    await downloads.save({filename:name, data:blob}); toast("Saved "+name);
+  }catch(e){ if(e?.code!=="declined") toast(e.message||String(e), true); }
+}
+function drawDeliver(p){
+  const locked = stepState("verify")!=="approved", o = CUR, text = OUT.verify?.text;
+  p.innerHTML = `<h2>7. Word file</h2>
+  ${locked?`<div class="note hot">The Word file is ready once <b>Final verification</b> is done.</div>`:`<div class="note">The final, verified document is ready: <b>${esc(words(text))} words</b>.</div>`}
+  <div class="grid">
+    <label>Font<select id="dFont"><option>Arial</option><option>Times New Roman</option><option>Calibri</option></select></label>
+    <label>Size<select id="dSize"><option>12</option><option>11</option></select></label>
+    <label>Line spacing<select id="dSp"><option value="1.5">1.5</option><option value="2">Double</option><option value="1">Single</option></select></label>
+    <label>Cover page<select id="dCover"><option value="no">No cover page</option><option value="yes">Title, module, word count</option></select></label>
+  </div>
+  <div class="row2"><button class="go" id="dlDoc" ${locked||!downloads?"disabled":""}>Download Word document</button><button id="dlRep" ${locked||!downloads?"disabled":""}>Download quality and reference report</button><button id="markDel" ${locked?"disabled":""}>Mark as delivered</button></div>
+  ${downloads?"":'<p class="small muted">Downloads work when this page is open on claude.ai.</p>'}`;
+  const ex = o.exportPrefs||{};
+  for(const [id,v] of [["dFont",ex.font],["dSize",ex.size],["dSp",ex.spacing],["dCover",ex.cover]]) if(v!=null) document.getElementById(id).value = String(v);
+  const keep = async () => { o.exportPrefs = {font:document.getElementById("dFont").value, size:Number(document.getElementById("dSize").value), spacing:Number(document.getElementById("dSp").value), cover:document.getElementById("dCover").value}; await saveOrder(o); };
+  document.getElementById("dlDoc").onclick = () => { const pr = saveDoc(text, true); keep(); return pr; };
+  document.getElementById("dlRep").onclick = () => saveDoc(reportMd(), false, " - quality report");
+  document.getElementById("markDel").onclick = async () => { o.status="Delivered"; (o.steps ||= {}).deliver="approved"; await saveOrder(o); toast("Marked as delivered"); draw(); };
+}
+
+// ================= boot =================
+async function boot(){
+  const c = window.claude;
+  if(!c?.use){ $app.innerHTML = `<section class="band hero"><div class="wrap"><h1>Open this page on claude.ai</h1><p>The order log and the agents run through your Claude account, so the page needs to be opened from claude.ai while you're signed in.</p></div></section>`; return; }
+  const t = setTimeout(()=>{ if(!db) $app.innerHTML = `<section class="band hero"><div class="wrap"><h1>Still connecting…</h1><p>Your order log can't be reached yet. Check you're signed in to claude.ai.</p></div></section>`; }, 10000);
+  [db, sample, downloads] = await Promise.all([c.use("db"), c.use("sample"), c.use("downloads")]);
+  clearTimeout(t);
+  if(!db){ $app.innerHTML = `<section class="band hero"><div class="wrap"><h1>Sign in to use your order log</h1><p>Orders are stored privately in your Claude account. Open this page on claude.ai while signed in.</p></div></section>`; return; }
+  try{ const snap = await db.collection("orders").get(); ORDERS = snap.docs.map(d=>({...d.data()})); }
+  catch(e){ toast("Could not load orders: "+(e.message||e.code), true); }
+  if(sample){ try{ const lim = await sample.limits(); if(!lim?.webSearch) toast("Web search isn't available in this view, so the research and reference-check agents can't run here.", true); }catch{} }
+  route();
+}
+window.addEventListener("beforeunload", e => { if(runningKey){ e.preventDefault(); e.returnValue=""; } });
+boot();
+}
+</script>
+</body>
+</html>
