@@ -92,8 +92,9 @@ ul{margin:.3em 0;padding-left:1.2em}
 @media(max-width:960px){.work{grid-template-columns:minmax(0,1fr)}}
 .chat{position:sticky;top:12px;display:flex;flex-direction:column;height:min(82vh,780px);border:1px solid var(--line);border-radius:12px;background:var(--bg)}
 @media(max-width:960px){.chat{position:static;height:70vh}}
-.chathead{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}
-.chathead label{display:flex;flex-direction:row;align-items:center;gap:6px;font-weight:500;font-size:14px;margin-left:auto}
+.chathead{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.chathead label{display:flex;flex-direction:row;align-items:center;gap:6px;font-weight:500;font-size:14px;}
+.chathead b{margin-right:auto}
 .chathead input{width:auto;min-height:0}
 .msgs{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
 .msg{max-width:92%;padding:10px 13px;border-radius:12px;background:var(--card);white-space:pre-wrap;overflow-wrap:anywhere}
@@ -207,6 +208,7 @@ async function ask(prompt, {web=false, tier="complex", onText}={}){
 async function askJson(prompt, opts){ const r=await ask(prompt, opts); return {value:extractJson(r.text), sources:r.sources||[], truncated:r.truncated}; }
 
 // ================= prompts =================
+const AUTHORITY = `Authority: you are trusted to make every decision a skilled lead writer would make, using the brief, marking criteria, module guide, templates, lecture materials and the lead writer's instructions. Do not stop, hedge or leave choices open. Where documents conflict or are silent, decide using this order of priority: the lead writer's instructions and clarifications, then the assessment brief/specification and marking criteria, then the module guide and template, then lecture materials, then sound academic convention. Be decisive and specific.`;
 const STYLE = `House style:
 - Write as a strong student at the stated level would: clear, precise, analytical; argue, evaluate and synthesise rather than describe.
 - Use the stated English variety (default UK English).
@@ -216,7 +218,8 @@ const STYLE = `House style:
 - No title page, table of contents, student details or word-count lines: the Word export adds the cover page.`;
 
 function orderCtx(o){
-  return `<order>
+  return `${AUTHORITY}
+<order>
 Title/topic: ${o.title||"(not given)"}
 University: ${o.university||"(not given)"}
 Course/module: ${o.course||"(not given)"}
@@ -268,13 +271,13 @@ Return ONLY a JSON object with these keys:
  "researchQuestions": [string],        // 4-8
  "searchKeywords": [string],
  "commonPitfalls": [string],           // what would lose marks
- "ambiguities": [string],              // minor unclear points, with the assumption you made
+ "decisions": [{"issue": string, "decision": string, "basis": string}],  // every unclear or conflicting point (word count, structure, scope, deadline year, appendices, voice, method route…) with the decision you made and which document or rule it rests on
  "topicChoice": null | {             // REQUIRED when the brief lets the student choose the topic/case/organisation and no specific one is given in the order, instructions or clarifications; otherwise null
     "candidates": [{"topic": string, "fit": string, "evidenceBase": string, "feasibility": string, "originality": string, "risks": string, "score": number}],  // 3-4 specific, contemporary candidates that fit the module, programme and level, scored 1-10 critically
     "chosen": string,                   // the strongest candidate, stated precisely (phenomenon, population/organisation, context, time frame)
     "why": string},                     // 2-3 sentences of critical justification against the others
    // Choose the topic YOURSELF using web search where useful: prefer one with a clear gap, enough recent peer-reviewed literature, realistic data access for a student, and a strong fit with the module's learning outcomes. Use the chosen topic in "title", "centralQuestion", "researchQuestions" and "searchKeywords". Never leave the topic generic.
- "questionsForWriter": [{"question": string, "why": string, "suggestedAnswer": string}],  // only questions whose answer would materially change the work and cannot be decided by sound judgement (max 3; usually []). Do NOT ask about the topic: choose it. Put real questions here, not in "ambiguities". Skip anything already answered in <clarifications>.
+ "questionsForWriter": [{"question": string, "why": string, "suggestedAnswer": string}],  // almost always []. Only facts nobody but the student can know AND that no reasonable decision can cover (max 2). Decide everything else yourself and record it in "decisions". Do NOT ask about the topic: choose it. Put real questions here, not in "ambiguities". Skip anything already answered in <clarifications>.
  "checklist": [string]}                // concrete pass/fail items to verify before delivery`;
   const {value} = await askJson(prompt, {web:true});
   return {text: JSON.stringify(value,null,2), data: value};
@@ -727,7 +730,7 @@ function draw(){
   </div></section>
   <section class="band"><div class="wrap work">
     <aside class="chat" aria-label="Chat with your agent team">
-      <div class="chathead"><b>Agent team</b><label title="Stop after each step so you can check it before the next one"><input type="checkbox" id="reviewEach" ${o.reviewEach?"checked":""}> Pause after each step</label></div>
+      <div class="chathead"><b>Agent team</b><label title="Stop after each step so you can check it before the next one"><input type="checkbox" id="reviewEach" ${o.reviewEach?"checked":""}> Pause after each step</label><label title="Ask me questions instead of deciding unclear points"><input type="checkbox" id="askFirst" ${o.askFirst?"checked":""}> Ask before deciding</label></div>
       <div class="msgs" id="msgs" aria-live="polite"></div>
       <div class="working hidden" id="working"><span class="dot"></span><span id="workingText"></span><span class="sp"></span><button id="stopBtn" class="warn" style="min-height:34px;font-size:14px">Stop</button></div>
       <form class="composer" id="composer"><textarea id="chatIn" rows="2" placeholder="Answer a question or give an instruction…"></textarea><button class="go" id="sendBtn">Send</button></form>
@@ -737,6 +740,7 @@ function draw(){
   document.getElementById("chatIn").value = draftText;
   document.getElementById("status").onchange = async e => { o.status=e.target.value; await saveOrder(o); toast("Status saved"); };
   document.getElementById("reviewEach").onchange = async e => { o.reviewEach=e.target.checked; await saveOrder(o); toast(o.reviewEach?"I'll pause after each step for you to check it.":"I'll run all steps without stopping."); };
+  document.getElementById("askFirst").onchange = async e => { o.askFirst=e.target.checked; await saveOrder(o); toast(o.askFirst?"I'll ask you about unclear points before deciding.":"I'll decide unclear points myself and tell you what I chose."); };
   document.getElementById("composer").onsubmit = e => { e.preventDefault(); const el=document.getElementById("chatIn"); const t=el.value.trim(); if(!t) return; el.value=""; onUserMessage(t); };
   document.getElementById("chatIn").onkeydown = e => { if(e.key==="Enter" && !e.shiftKey){ e.preventDefault(); document.getElementById("composer").requestSubmit(); } };
   document.getElementById("stopBtn").onclick = () => { PIPE_STOP = true; runCtl?.abort(); };
@@ -874,7 +878,7 @@ Return ONLY JSON: {"edits": [{"find": string, "replace": string}], "summary": st
 
 function stepSummary(k){
   const d = OUT[k]?.data || {};
-  if(k==="analyse") return `I've read the brief and documents.${d.topicChoice?.chosen?`\n\nThe brief leaves the topic open, so I compared ${(d.topicChoice.candidates||[]).length} options and chose: ${d.topicChoice.chosen}\nWhy: ${d.topicChoice.why}\nOthers considered: ${(d.topicChoice.candidates||[]).filter(c=>c.topic!==d.topicChoice.chosen).map(c=>`${c.topic} (${c.score}/10)`).join("; ")}\nTo use a different topic, tell me in the chat and I'll redo it.`:""}\n\nCentral question: ${d.centralQuestion}\n${(d.markingCriteria||[]).length} marking criteria, ${(d.taskBreakdown||[]).length} tasks, ${(d.checklist||[]).length} checklist items. ${d.wordCount||"?"} words, ${d.referencingStyle||"?"}.${(d.ambiguities||[]).length?`\n\nAssumptions I made: ${d.ambiguities.join("; ")}`:""}`;
+  if(k==="analyse") return `I've read the brief and documents.${d.topicChoice?.chosen?`\n\nThe brief leaves the topic open, so I compared ${(d.topicChoice.candidates||[]).length} options and chose: ${d.topicChoice.chosen}\nWhy: ${d.topicChoice.why}\nOthers considered: ${(d.topicChoice.candidates||[]).filter(c=>c.topic!==d.topicChoice.chosen).map(c=>`${c.topic} (${c.score}/10)`).join("; ")}\nTo use a different topic, tell me in the chat and I'll redo it.`:""}\n\nCentral question: ${d.centralQuestion}\n${(d.markingCriteria||[]).length} marking criteria, ${(d.taskBreakdown||[]).length} tasks, ${(d.checklist||[]).length} checklist items. ${d.wordCount||"?"} words, ${d.referencingStyle||"?"}.${(d.decisions||[]).length?`\n\nDecisions I made:\n${d.decisions.map(x=>`- ${x.issue}: ${x.decision}`).join("\n")}`:(d.ambiguities||[]).length?`\n\nAssumptions I made: ${d.ambiguities.join("; ")}`:""}${(d.questionsForWriter||[]).length&&!CUR.askFirst?`\n${d.questionsForWriter.map(q=>`- ${q.question}: ${q.suggestedAnswer}`).join("\n")}`:""}\n\nTell me if you want any of these changed.`;
   if(k==="research"){ const s=d.sources||[]; return `Research done: ${s.length} credible sources (target ${d.target}), ${s.filter(x=>x.linkSeen).length} links confirmed in search results.${s.length<d.target*0.6?" That's fewer than I'd like. Tell me if you want me to search more widely.":""} Writing the draft next.`; }
   if(k==="draft") return `First draft done: ${d.words} words in ${d.outline?.sections?.length||"?"} sections (target ${OUT.analyse?.data?.wordCount||CUR.words||"?"}). Now checking it against distinction criteria.`;
   if(k==="distinction"){ const r=d.report||{}; return `The draft scored ${r.currentScore} (${r.predictedBand}). I fixed ${(r.gaps||[]).length} gaps to push it towards a distinction. Now ${d.words} words. Verifying every reference next.`; }
@@ -894,6 +898,10 @@ async function pipeline(from, extras={}){
       (o.steps ||= {})[k] = "approved"; await saveOrder(o);
       const ad = OUT.analyse.data||{};
       const qs = k==="analyse" ? (ad.questionsForWriter||[]).filter(q=>q?.question) : [];
+      if(qs.length && !o.clarifiedAt && !o.askFirst){
+        o.clarifications = (o.clarifications?o.clarifications+"\n":"") + qs.map(q=>`- ${q.question} → decided: ${q.suggestedAnswer}`).join("\n");
+        o.clarifiedAt = new Date().toISOString(); await saveOrder(o);
+      }
       if(qs.length && !o.clarifiedAt){
         say(stepSummary(k), {buttons:[{label:"View requirements", act:"view:analyse"}]});
         o.pending = {type:"questions", resume:"research", qs}; await saveOrder(o);
@@ -927,7 +935,7 @@ function drawPanel(){
   if(k==="deliver") return drawDeliver(p);
   const out = OUT[k], mine = runningKey===k, busy = !!runningKey || PIPE_ON;
   const desc = {
-    analyse:"Reads the brief, rubric and every document critically: each task, the marking criteria, what a distinction looks like, expected theories, pitfalls and a delivery checklist. Asks you in the chat about anything that would change the work.",
+    analyse:"Reads the brief, rubric and every document critically: each task, the marking criteria, what a distinction looks like, expected theories, pitfalls and a delivery checklist. Chooses the topic if the brief leaves it open, and decides unclear or conflicting points itself, listing each decision and what it is based on.",
     research:`Several research agents search the web in parallel for credible academic sources: about ${targetSources(OUT.analyse?.data?.wordCount||o.words)} for this word count. Each link is checked against what search actually returned.`,
     draft:"An outline architect plans the structure and word budget, then section writers draft in parallel, citing only the researched sources. A reference list is built from what is cited.",
     distinction:"A senior-marker agent grades the draft against the criteria and lists every gap between it and a distinction. Section agents then apply the fixes.",
@@ -1010,7 +1018,8 @@ function renderOutput(k, el){
     <h3>Marking criteria</h3><div class="scroll"><table class="stack"><thead><tr><th>Criterion</th><th>Weight</th><th>Distinction looks like</th></tr></thead><tbody>${(d.markingCriteria||[]).map(c=>`<tr><td>${esc(c.criterion)}</td><td>${esc(c.weight)}</td><td>${esc(c.distinctionLooksLike)}</td></tr>`).join("")}</tbody></table></div>
     <div class="grid"><div><h3>Learning outcomes</h3>${ul(d.learningOutcomes)}</div><div><h3>Required elements</h3>${ul(d.requiredElements)}</div><div><h3>Constraints</h3>${ul(d.constraints)}</div><div><h3>Theories / models expected</h3>${ul(d.theoriesOrModelsExpected)}</div><div><h3>Research questions</h3>${ul(d.researchQuestions)}</div><div><h3>Pitfalls that lose marks</h3>${ul(d.commonPitfalls)}</div></div>
     <h3>Delivery checklist</h3>${ul(d.checklist)}
-    ${(d.ambiguities||[]).length?`<div class="note hot"><b>Check with the student:</b>${ul(d.ambiguities)}</div>`:""}`;
+    ${(d.decisions||[]).length?`<h3>Decisions the agents made</h3><div class="scroll"><table class="stack"><thead><tr><th>Issue</th><th>Decision</th><th>Based on</th></tr></thead><tbody>${d.decisions.map(x=>`<tr><td class="small">${esc(x.issue)}</td><td>${esc(x.decision)}</td><td class="small">${esc(x.basis)}</td></tr>`).join("")}</tbody></table></div>`:""}
+    ${(d.ambiguities||[]).length?`<div class="note"><b>Assumptions made:</b>${ul(d.ambiguities)}</div>`:""}`;
     el.innerHTML = html; return;
   }
   if(k==="research"){
